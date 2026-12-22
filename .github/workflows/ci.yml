@@ -79,8 +79,9 @@ jobs:
         run: |
           APK_RELEASE="android-companion/app/build/outputs/apk/release/app-release.apk"
           VELA_CERT="miband-vela/sign/release/certificate.pem"
-          APK_SHA256="$(keytool -printcert -jarfile "${APK_RELEASE}" | awk -F'SHA256: ' '/SHA256:/ {print $2; exit}' | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
-          PEM_SHA256="$(openssl x509 -in "${VELA_CERT}" -noout -fingerprint -sha256 | awk -F'=' '{print $2}' | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
+          APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -n 1)"
+          APK_SHA256="$("${APKSIGNER}" verify --print-certs "${APK_RELEASE}" | awk -F'SHA-256 digest: ' '/SHA-256 digest:/ {print $2; exit}' | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')"
+          PEM_SHA256="$(openssl x509 -in "${VELA_CERT}" -noout -fingerprint -sha256 | awk -F'=' '{print $2}' | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')"
           echo "Signed APK SHA-256 : ${APK_SHA256}"
           echo "Vela PEM   SHA-256 : ${PEM_SHA256}"
           test -n "${APK_SHA256}" && test "${APK_SHA256}" = "${PEM_SHA256}"
