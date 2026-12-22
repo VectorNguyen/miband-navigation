@@ -8,6 +8,7 @@
 
 **A personal sideloaded navigation system for Xiaomi Smart Band 9 (Vela OS) paired with an Android Kotlin companion. It projects a live Heading-Up vector street map, Google Maps turn-by-turn HUD, and Vietnam traffic camera / speed limit alerts over BLE in under 1.5 KB per frame — while keeping your phone cool in your pocket and auto-sleeping the band after 30 seconds.**
 
+[![CI](https://img.shields.io/github/actions/workflow/status/VectorNguyen/miband-navigation/ci.yml?style=for-the-badge&label=CI)](https://github.com/VectorNguyen/miband-navigation/actions/workflows/ci.yml)
 [![Android Kotlin](https://img.shields.io/badge/Android-Kotlin_+_Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](android-companion/)
 [![Xiaomi Vela OS](https://img.shields.io/badge/Xiaomi_Vela-Mi_Band_9_(192x490)-FF6900?style=for-the-badge&logo=xiaomi&logoColor=white)](miband-vela/)
 [![OpenStreetMap](https://img.shields.io/badge/OSM_+_OSRM-Vector_Cache-7EBC6F?style=for-the-badge&logo=openstreetmap&logoColor=white)](android-companion/app/src/main/java/com/vector/mibandnav/map/)

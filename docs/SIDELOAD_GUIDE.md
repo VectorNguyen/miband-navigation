@@ -61,6 +61,12 @@ Xiaomi **không công khai** thư viện Android Interconnect lên Maven Central
 
 ## 4. Build & Cài đặt APK lên Samsung Galaxy S23
 
+### Cách nhanh (Không cần cài Android Studio / Gradle trên PC)
+1. Mở repo trên GitHub → tab **Actions** → chọn workflow **CI & Build APKs** (có thể bấm **Run workflow** ngay trên điện thoại).
+2. Khi chạy xanh, tải artifact **`mibandnav-android-apks`** chứa sẵn `app-debug.apk` và `app-release.apk` về Samsung S23 rồi bấm cài trực tiếp.
+3. *(Tùy chọn để ký bằng đúng `.jks` cá nhân của bạn trên GitHub Actions)*: vào **Settings → Secrets and variables → Actions** thêm 4 secret `KEYSTORE_BASE64` (`base64 -w0 signing/mibandnav.jks`), `KEY_ALIAS`, `STORE_PASSWORD`, `KEY_PASSWORD`.
+
+### Cách build thủ công trên máy tính
 ```bash
 cd android-companion
 gradle testDebugUnitTest assembleRelease

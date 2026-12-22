@@ -1,0 +1,103 @@
+name: CI & Build APKs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vela-quickapp:
+    name: Mi Band 9 Vela JS Check & Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: miband-vela
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Syntax check & unit tests
+        run: |
+          npm run check
+          npm test
+
+  android-build:
+    name: Android Tests & Signed APKs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle 8.8
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
+
+      - name: Prepare shared signing keystore (.jks <-> .pem)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          mkdir -p signing
+          if [[ -n "${KEYSTORE_BASE64}" ]]; then
+            echo "${KEYSTORE_BASE64}" | base64 -d > signing/mibandnav.jks
+            cat > signing/keystore.properties <<EOF
+          KEYSTORE_PATH=$(pwd)/signing/mibandnav.jks
+          KEY_ALIAS=${KEY_ALIAS:-mibandnav}
+          STORE_PASSWORD=${STORE_PASSWORD}
+          KEY_PASSWORD=${KEY_PASSWORD}
+          EOF
+            echo "Using personal keystore from GitHub Secrets."
+          else
+            echo "No KEYSTORE_BASE64 secret configured; generating ephemeral CI signing keys."
+          fi
+          bash scripts/sync_signing_keys.sh
+
+      - name: Run Android JUnit tests and build Debug & Release APKs
+        working-directory: android-companion
+        run: gradle testDebugUnitTest assembleDebug assembleRelease --no-daemon
+
+      - name: Verify Release APK SHA-256 matches Vela certificate.pem
+        run: |
+          APK_RELEASE="android-companion/app/build/outputs/apk/release/app-release.apk"
+          VELA_CERT="miband-vela/sign/release/certificate.pem"
+          APK_SHA256="$(keytool -printcert -jarfile "${APK_RELEASE}" | awk -F'SHA256: ' '/SHA256:/ {print $2; exit}' | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
+          PEM_SHA256="$(openssl x509 -in "${VELA_CERT}" -noout -fingerprint -sha256 | awk -F'=' '{print $2}' | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
+          echo "Signed APK SHA-256 : ${APK_SHA256}"
+          echo "Vela PEM   SHA-256 : ${PEM_SHA256}"
+          test -n "${APK_SHA256}" && test "${APK_SHA256}" = "${PEM_SHA256}"
+
+      - name: Upload JUnit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-junit-report
+          path: android-companion/app/build/reports/tests/testDebugUnitTest/
+          retention-days: 14
+
+      - name: Upload Debug & Release APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: mibandnav-android-apks
+          path: |
+            android-companion/app/build/outputs/apk/debug/app-debug.apk
+            android-companion/app/build/outputs/apk/release/app-release.apk
+          retention-days: 30
