@@ -1,0 +1,118 @@
+{
+  "type": "FeatureCollection",
+  "name": "vn_traffic_alerts_sample",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "hcmc_cam_vo_van_kiet_01",
+        "type": "speed_cam",
+        "bearing": 90,
+        "val": 60,
+        "description": "Camera phạt nguội Đại lộ Võ Văn Kiệt hướng hầm Thủ Thiêm"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [106.6952, 10.7668]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "hcmc_redlight_dien_bien_phu_01",
+        "type": "red_light_cam",
+        "bearing": 45,
+        "val": 50,
+        "description": "Camera đèn đỏ ngã tư Điện Biên Phủ - Hai Bà Trưng"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [106.6975, 10.7872]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "hcmc_no_left_le_loi_01",
+        "type": "no_left",
+        "bearing": 60,
+        "val": 0,
+        "description": "Cấm rẽ trái giao lộ Lê Lợi - Pasteur"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [106.7009, 10.7736]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "hcmc_school_nguyen_thi_minh_khai_01",
+        "type": "school_zone",
+        "bearing": -1,
+        "val": 40,
+        "description": "Khu vực trường học Nguyễn Thị Minh Khai"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [106.6934, 10.7795]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "hcmc_rail_hoang_van_thu_01",
+        "type": "rail_crossing",
+        "bearing": -1,
+        "val": 0,
+        "description": "Giao cắt đường sắt Nguyễn Văn Trỗi - Hoàng Văn Thụ"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [106.6752, 10.7991]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "hn_cam_vo_chi_cong_01",
+        "type": "speed_cam",
+        "bearing": 0,
+        "val": 80,
+        "description": "Camera tốc độ đường Võ Chí Công hướng cầu Nhật Tân"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [105.8058, 21.0642]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "hn_redlight_giai_phong_01",
+        "type": "red_light_cam",
+        "bearing": 180,
+        "val": 50,
+        "description": "Camera phạt nguội ngã tư Giải Phóng - Đại Cồ Việt"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [105.8414, 21.0076]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "hn_no_uturn_tran_duy_hung_01",
+        "type": "no_uturn",
+        "bearing": 240,
+        "val": 0,
+        "description": "Cấm quay đầu Trần Duy Hưng"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [105.8012, 21.0098]
+      }
+    }
+  ]
+}

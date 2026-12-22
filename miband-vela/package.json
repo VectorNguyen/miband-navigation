@@ -1,0 +1,12 @@
+{
+  "name": "mibandnav-vela",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Xiaomi Smart Band 9 (192x490) Vela Quick App for MiBandNav Vector Navigation",
+  "scripts": {
+    "test": "node --test test/vela_quickapp.test.js",
+    "check": "node --check src/common/protocol.js && node --check src/services/screenPowerManager.js && node --check src/services/hapticController.js && node --check src/services/interconnectClient.js && node --check src/render/mapCanvasRenderer.js",
+    "build": "aiot build",
+    "release": "aiot release"
+  }
+}

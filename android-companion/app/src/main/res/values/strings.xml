@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">MiBandNav</string>
+    <string name="notification_listener_label">MiBandNav Google Maps Bridge</string>
+</resources>

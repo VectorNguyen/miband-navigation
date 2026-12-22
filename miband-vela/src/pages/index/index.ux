@@ -1,0 +1,342 @@
+<template>
+  <!-- Xiaomi Smart Band 9 (192x490) Pill-Shaped AMOLED Layout (Pure Black #000000) -->
+  <div class="root" onclick="handleUserInteraction">
+    <!-- Top Pill Safe Area (36px) [UNVERIFIED] -->
+    <div class="safe-top">
+      <text class="status-dot" style="color: {{ statusColor }};">{{ statusText }}</text>
+    </div>
+
+    <!-- HUD Region (y: 36..169): Turn Instruction + Speed + Speed Limit Sign -->
+    <div class="hud-container">
+      <!-- Turn-by-Turn Banner (auto-hides when Google Maps is not navigating per AC-206) -->
+      <div class="nav-banner" if="{{ hasNavigation }}">
+        <text class="nav-arrow">{{ navGlyph }}</text>
+        <div class="nav-meta">
+          <text class="nav-dist">{{ navDistanceText }}</text>
+          <text class="nav-road">{{ navRoadText }}</text>
+        </div>
+      </div>
+
+      <!-- Speedometer + Vietnam Red-Bordered Speed Limit Circle -->
+      <div class="speed-row">
+        <div class="speed-group">
+          <text class="speed-value" style="color: {{ speedColor }};">{{ speedText }}</text>
+          <text class="speed-unit">km/h</text>
+        </div>
+        <div class="limit-badge" if="{{ hasSpeedLimit }}">
+          <text class="limit-text">{{ speedLimitText }}</text>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center/Bottom Vector Map Canvas (192 x 284, Google Maps Dark Mode) -->
+    <div class="map-container">
+      <canvas id="mapCanvas" class="map-canvas"></canvas>
+    </div>
+
+    <!-- Bottom Pill Safe Area (36px) [UNVERIFIED] + Manual Reconnect when Disconnected -->
+    <div class="safe-bottom">
+      <text class="reconnect-btn" if="{{ isDisconnected }}" onclick="handleReconnect">
+        Reconnect
+      </text>
+      <text class="footer-meta" else>{{ footerInfo }}</text>
+    </div>
+  </div>
+</template>
+
+<script>
+import protocol from '../../common/protocol'
+import { ScreenPowerManager } from '../../services/screenPowerManager'
+import { HapticAlertController } from '../../services/hapticController'
+import { InterconnectClient } from '../../services/interconnectClient'
+import mapRenderer from '../../render/mapCanvasRenderer'
+
+export default {
+  private: {
+    statusText: 'Waiting...',
+    statusColor: '#94A3B8',
+    isDisconnected: false,
+    speedText: '0',
+    speedColor: '#FFFFFF',
+    hasSpeedLimit: false,
+    speedLimitText: '',
+    hasNavigation: false,
+    navGlyph: '•',
+    navDistanceText: '',
+    navRoadText: '',
+    footerInfo: '30s Auto-Sleep',
+    pingCount: 0
+  },
+
+  onInit() {
+    this.latestPayload = null
+    this.canvasCtx = null
+
+    this.haptics = new HapticAlertController()
+    this.screenPower = new ScreenPowerManager({
+      timeoutMs: 30000,
+      onWakeRedrawRequested: () => {
+        this.drawLatestMapFrame()
+      }
+    })
+
+    this.interconnect = new InterconnectClient({
+      onStateChange: (stateLabel, errorHint) => {
+        this.statusText = stateLabel
+        this.isDisconnected = stateLabel === 'Disconnected'
+        if (stateLabel === 'Connected') {
+          this.statusColor = '#22C55E'
+          this.footerInfo = '30s Auto-Sleep'
+        } else if (stateLabel === 'Disconnected') {
+          this.statusColor = '#EF4444'
+          this.footerInfo = errorHint || 'Disconnected'
+        } else {
+          this.statusColor = '#FACC15'
+          this.footerInfo = errorHint || 'Waiting S23...'
+        }
+      },
+      onMessage: (rawMessage) => {
+        this.handleIncomingPayload(rawMessage)
+      }
+    })
+  },
+
+  onReady() {
+    // [UNVERIFIED] Confirm $element('mapCanvas').getContext('2d') behavior on Mi Band 9 firmware.
+    const canvasEl = this.$element('mapCanvas')
+    if (canvasEl && typeof canvasEl.getContext === 'function') {
+      this.canvasCtx = canvasEl.getContext('2d')
+    }
+    this.interconnect.connect()
+    this.drawLatestMapFrame()
+  },
+
+  onShow() {
+    // User raised wrist or opened app: wake 30s timer and immediately draw latest cached frame (AC-207).
+    this.screenPower.onScreenShow()
+  },
+
+  onHide() {
+    // Screen turned off: release keepScreenOn and pause canvas redraws to save battery (AC-207).
+    this.screenPower.onScreenHide()
+  },
+
+  onDestroy() {
+    this.screenPower.destroy()
+    this.haptics.destroy()
+    this.interconnect.destroy()
+  },
+
+  handleUserInteraction() {
+    // Tapping anywhere resets the 30-second awake window like standard Mi Band interaction (AC-207).
+    this.screenPower.onUserTouch()
+  },
+
+  handleReconnect() {
+    this.screenPower.onUserTouch()
+    this.interconnect.connect()
+  },
+
+  handleIncomingPayload(rawMessage) {
+    const parsed = protocol.parseIncomingMessage(rawMessage)
+    if (!parsed) return
+
+    const previous = this.latestPayload
+    this.latestPayload = parsed
+
+    if (parsed.isPing) {
+      this.pingCount += 1
+      this.statusText = 'Connected'
+      this.statusColor = '#22C55E'
+      this.isDisconnected = false
+      this.footerInfo = `Ping #${this.pingCount}`
+      this.haptics.vibrateConnectedConfirm()
+      this.interconnect.sendJson(protocol.buildAckJson(parsed.ts))
+      this.screenPower.onCriticalEvent()
+      return
+    }
+
+    // Update HUD fields (Phase 2 & 4)
+    this.statusText = 'Connected'
+    this.statusColor = '#22C55E'
+    this.isDisconnected = false
+
+    this.speedText = String(parsed.spd)
+    this.speedColor = protocol.isOverspeed(parsed.spd, parsed.lim) ? '#EF4444' : '#FFFFFF'
+    this.hasSpeedLimit = parsed.lim > 0
+    this.speedLimitText = parsed.lim > 0 ? String(parsed.lim) : ''
+
+    if (parsed.nav && parsed.nav.dir !== 'none') {
+      this.hasNavigation = true
+      this.navGlyph = protocol.directionGlyph(parsed.nav.dir)
+      this.navDistanceText = protocol.formatDistance(parsed.nav.dist)
+      this.navRoadText = parsed.nav.road
+    } else {
+      this.hasNavigation = false
+      this.navGlyph = '•'
+      this.navDistanceText = ''
+      this.navRoadText = ''
+    }
+
+    // Extend 30s awake timer on critical new camera/overspeed/turn alert
+    if (protocol.isCriticalWakeEvent(previous, parsed)) {
+      this.screenPower.onCriticalEvent()
+    }
+
+    // Distinct haptics for camera / overspeed / sign / upcoming turn (AC-406)
+    this.haptics.evaluatePayload(parsed, Date.now())
+
+    // Draw <canvas> ONLY when screen is visible (event-driven 1-pass, zero wasted redraws while off)
+    if (this.screenPower.shouldRenderCanvas()) {
+      this.drawLatestMapFrame()
+    }
+  },
+
+  drawLatestMapFrame() {
+    if (!this.canvasCtx) return
+    mapRenderer.renderNavigationFrame(this.canvasCtx, this.latestPayload)
+  }
+}
+</script>
+
+<style>
+.root {
+  width: 192px;
+  height: 490px;
+  background-color: #000000;
+  flex-direction: column;
+  align-items: center;
+}
+
+.safe-top {
+  width: 192px;
+  height: 36px;
+  justify-content: center;
+  align-items: flex-end;
+  padding-bottom: 2px;
+}
+
+.status-dot {
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.hud-container {
+  width: 192px;
+  height: 134px;
+  padding-left: 8px;
+  padding-right: 8px;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.nav-banner {
+  width: 176px;
+  height: 58px;
+  background-color: #0F172A;
+  border-radius: 10px;
+  padding-left: 8px;
+  padding-right: 8px;
+  flex-direction: row;
+  align-items: center;
+}
+
+.nav-arrow {
+  width: 36px;
+  font-size: 28px;
+  font-weight: bold;
+  color: #4285F4;
+  text-align: center;
+}
+
+.nav-meta {
+  flex: 1;
+  flex-direction: column;
+  padding-left: 6px;
+}
+
+.nav-dist {
+  font-size: 18px;
+  font-weight: bold;
+  color: #FFFFFF;
+}
+
+.nav-road {
+  font-size: 13px;
+  color: #CBD5E1;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.speed-row {
+  width: 176px;
+  height: 68px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.speed-group {
+  flex-direction: row;
+  align-items: flex-end;
+}
+
+.speed-value {
+  font-size: 46px;
+  font-weight: bold;
+}
+
+.speed-unit {
+  font-size: 13px;
+  color: #94A3B8;
+  padding-left: 4px;
+  padding-bottom: 8px;
+}
+
+.limit-badge {
+  width: 46px;
+  height: 46px;
+  border-radius: 23px;
+  border-width: 4px;
+  border-color: #DC2626;
+  background-color: #FFFFFF;
+  justify-content: center;
+  align-items: center;
+}
+
+.limit-text {
+  font-size: 18px;
+  font-weight: bold;
+  color: #000000;
+}
+
+.map-container {
+  width: 192px;
+  height: 284px;
+  background-color: #000000;
+}
+
+.map-canvas {
+  width: 192px;
+  height: 284px;
+}
+
+.safe-bottom {
+  width: 192px;
+  height: 36px;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 2px;
+}
+
+.reconnect-btn {
+  font-size: 13px;
+  font-weight: bold;
+  color: #38BDF8;
+}
+
+.footer-meta {
+  font-size: 11px;
+  color: #64748B;
+}
+</style>

@@ -1,0 +1,28 @@
+# Signing keys and secrets (NEVER commit real keys)
+signing/*.jks
+signing/*.p12
+signing/*.properties
+miband-vela/sign/**/*.pem
+
+# Android / Gradle build outputs
+android-companion/.gradle/
+android-companion/build/
+android-companion/app/build/
+android-companion/local.properties
+android-companion/*.iml
+android-companion/.idea/
+
+# Xiaomi Interconnect proprietary AAR (user places locally)
+android-companion/app/libs/*.aar
+android-companion/app/libs/*.jar
+
+# Xiaomi Vela Quick App build outputs
+miband-vela/node_modules/
+miband-vela/dist/
+miband-vela/build/
+miband-vela/.aiot/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp

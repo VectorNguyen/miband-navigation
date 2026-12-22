@@ -1,0 +1,17 @@
+<script>
+/**
+ * MiBandNav Quick App entry point for Xiaomi Smart Band 9 (192x490).
+ *
+ * [UNVERIFIED] Verify manifest.json fields (minPlatformVersion, deviceTypeList,
+ * designWidth=192, system.interconnect, system.vibrator, system.brightness)
+ * against your installed aiot-toolkit version and Mi Band 9 Global firmware.
+ */
+export default {
+  onCreate() {
+    console.info('[MiBandNav] Vela Quick App created')
+  },
+  onDestroy() {
+    console.info('[MiBandNav] Vela Quick App destroyed')
+  }
+}
+</script>
