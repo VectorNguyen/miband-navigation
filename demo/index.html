@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MiBandNav — Live Demo (Samsung S23 + Xiaomi Smart Band 9)</title>
+  <title>MiBandNav — Live Demo</title>
   <link rel="icon" type="image/png" href="logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <style>
     :root {
       --bg-page: #070b14;
@@ -43,7 +43,7 @@
       gap: 12px;
       padding: 14px 20px;
       border-bottom: 1px solid var(--border-subtle);
-      background: rgba(7, 11, 20, 0.85);
+      background: rgba(7, 11, 20, 0.88);
       backdrop-filter: blur(12px);
       position: sticky;
       top: 0;
@@ -82,6 +82,7 @@
       gap: 6px;
       transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
       font-family: inherit;
+      text-decoration: none;
     }
     .btn:active { transform: scale(0.97); }
     .btn-primary { background: var(--google-blue); color: #fff; }
@@ -93,7 +94,6 @@
     }
     .btn-ghost:hover { background: #263449; }
     .btn-danger { background: var(--alert-red); color: #fff; }
-    .btn-success { background: #16a34a; color: #fff; }
 
     /* Mobile View Switcher */
     .mobile-tabs {
@@ -145,18 +145,27 @@
       justify-content: space-between;
     }
 
-    /* ================= SAMSUNG S23 PHONE FRAME ================= */
+    /* ================= PHONE FRAME ================= */
     .phone-frame {
       width: 100%;
       max-width: 390px;
       height: 750px;
       border-radius: 38px;
-      background: #0b0f19;
+      background: #e5e7eb;
       border: 6px solid #263147;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(255,255,255,0.06);
       position: relative;
       overflow: hidden;
       margin: 0 auto;
+      --phone-card: #ffffff;
+      --phone-text: #0f172a;
+      --phone-sub: #475569;
+    }
+    .phone-frame.dark-theme {
+      background: #141b29;
+      --phone-card: #131926;
+      --phone-text: #f8fafc;
+      --phone-sub: #94a3b8;
     }
     .phone-camera-dot {
       position: absolute;
@@ -185,6 +194,7 @@
       text-align: center;
       padding: 28px;
       gap: 12px;
+      color: #f8fafc;
     }
     .phone-pocket-overlay.active { display: flex; }
     .pocket-badge {
@@ -199,13 +209,23 @@
 
     #phoneMap {
       position: absolute;
-      inset: 0;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
       width: 100%;
       height: 100%;
       z-index: 1;
-      background: #0e1420;
+      background: #e9edf2;
     }
-    .leaflet-control-attribution { font-size: 9px !important; opacity: 0.55; }
+    .phone-frame.dark-theme #phoneMap {
+      background: #141c2b;
+    }
+    /* High-contrast Google Maps Dark Mode filter applied ONLY to tile pane (keeps markers & blue route vivid!) */
+    .phone-frame.dark-theme .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(94%) saturate(85%);
+    }
+    .leaflet-control-attribution { font-size: 9px !important; opacity: 0.6; }
 
     /* Top Phone Overlay */
     .phone-top {
@@ -225,12 +245,12 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      background: var(--phone-card, #131926);
-      color: var(--phone-text, #f8fafc);
+      background: var(--phone-card);
+      color: var(--phone-text);
       border-radius: 28px;
       padding: 6px 10px 6px 14px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
-      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(148, 163, 184, 0.25);
     }
     .search-pill input {
       flex: 1;
@@ -241,7 +261,7 @@
       font-size: 13.5px;
       font-family: inherit;
     }
-    .search-pill input::placeholder { color: #94a3b8; }
+    .search-pill input::placeholder { color: var(--phone-sub); }
     .icon-btn-sm {
       width: 32px;
       height: 32px;
@@ -254,7 +274,7 @@
       cursor: pointer;
       font-size: 15px;
     }
-    .icon-btn-sm:hover { background: rgba(148, 163, 184, 0.15); }
+    .icon-btn-sm:hover { background: rgba(148, 163, 184, 0.18); }
 
     .chips-row {
       display: flex;
@@ -270,33 +290,33 @@
       border-radius: 999px;
       font-size: 11.5px;
       font-weight: 600;
-      background: var(--phone-card, rgba(19, 25, 38, 0.94));
-      color: var(--phone-text, #f8fafc);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      background: var(--phone-card);
+      color: var(--phone-text);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
       cursor: pointer;
     }
     .chip:hover { border-color: var(--google-blue-bright); }
 
     .search-dropdown {
-      background: var(--phone-card, #131926);
-      color: var(--phone-text, #f8fafc);
+      background: var(--phone-card);
+      color: var(--phone-text);
       border-radius: 16px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
       overflow: hidden;
-      border: 1px solid rgba(148, 163, 184, 0.18);
+      border: 1px solid rgba(148, 163, 184, 0.22);
       display: none;
     }
     .search-dropdown.open { display: block; }
     .search-item {
       padding: 10px 14px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
       cursor: pointer;
     }
     .search-item:last-child { border-bottom: none; }
     .search-item:hover { background: rgba(66, 133, 244, 0.12); }
     .search-item-title { font-size: 13px; font-weight: 600; }
-    .search-item-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .search-item-sub { font-size: 11px; color: var(--phone-sub); margin-top: 2px; }
 
     /* Google Maps Emerald Green Turn Banner */
     .turn-banner {
@@ -307,7 +327,7 @@
       color: #fff;
       border-radius: 18px;
       padding: 12px 14px;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
     }
     .turn-banner.active { display: flex; }
     .turn-glyph {
@@ -391,13 +411,13 @@
       gap: 8px;
     }
     .speed-pill {
-      background: var(--phone-card, #131926);
-      color: var(--phone-text, #f8fafc);
+      background: var(--phone-card);
+      color: var(--phone-text);
       border-radius: 16px;
       padding: 7px 13px;
       text-align: center;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.26);
+      border: 1px solid rgba(148, 163, 184, 0.25);
       min-width: 64px;
     }
     .speed-pill.overspeed {
@@ -420,7 +440,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
     }
     .vn-limit-sign.visible { display: flex; }
 
@@ -433,10 +453,10 @@
       width: 42px;
       height: 42px;
       border-radius: 50%;
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      background: var(--phone-card, #131926);
-      color: var(--phone-text, #f8fafc);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: var(--phone-card);
+      color: var(--phone-text);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.26);
       cursor: pointer;
       display: grid;
       place-items: center;
@@ -445,30 +465,28 @@
     .fab-btn.active { background: var(--google-blue); color: #fff; border-color: transparent; }
 
     .bottom-sheet {
-      background: var(--phone-card, #131926);
-      color: var(--phone-text, #f8fafc);
+      background: var(--phone-card);
+      color: var(--phone-text);
       border-radius: 22px;
       padding: 14px 16px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
-      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(148, 163, 184, 0.22);
     }
     .sheet-title { font-size: 14.5px; font-weight: 700; }
-    .sheet-sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+    .sheet-sub { font-size: 12px; color: var(--phone-sub); margin-top: 2px; }
     .sheet-actions {
       display: flex;
       gap: 8px;
       margin-top: 10px;
     }
     .sheet-actions .btn { flex: 1; justify-content: center; padding: 10px 12px; font-size: 13px; }
-
-    /* Light Mode Theme for Phone UI */
-    .phone-frame.light-theme {
-      --phone-card: #ffffff;
-      --phone-text: #0f172a;
+    .phone-frame:not(.dark-theme) .bottom-sheet .btn-ghost {
+      background: #f1f5f9;
+      color: #0f172a;
+      border-color: #cbd5e1;
     }
-    .phone-frame.light-theme .sheet-sub { color: #475569; }
 
-    /* ================= XIAOMI SMART BAND 9 (192x490) ================= */
+    /* ================= WATCH FRAME (192x490) ================= */
     .band-column {
       display: flex;
       flex-direction: column;
@@ -717,28 +735,28 @@
     <div class="brand">
       <img src="logo.png" alt="MiBandNav Logo" />
       <div>
-        <div class="brand-title">MiBandNav — Live Interactive Demo</div>
-        <div class="brand-sub">Samsung Galaxy S23 (Google Maps-style UI) ⇄ Xiaomi Smart Band 9 (192×490 Vector Canvas)</div>
+        <div class="brand-title">MiBandNav — Live Demo</div>
+        <div class="brand-sub">Bản đồ trực tiếp trên điện thoại ⇄ Bản đồ vector trên đồng hồ (192×490)</div>
       </div>
     </div>
     <div class="topbar-actions">
       <button id="topDemoBtn" class="btn btn-primary">▶ Chạy thử Demo (Quận 1)</button>
-      <button id="pocketModeBtn" class="btn btn-ghost">📱 Tắt màn S23 (Bỏ túi)</button>
+      <button id="pocketModeBtn" class="btn btn-ghost">📱 Tắt màn điện thoại (Bỏ túi)</button>
       <a class="btn btn-ghost" href="https://github.com/VectorNguyen/miband-navigation" target="_blank" rel="noopener">GitHub Repo ↗</a>
     </div>
   </header>
 
   <div class="mobile-tabs">
-    <button class="mobile-tab active" data-view="phone">📱 Điện thoại S23</button>
-    <button class="mobile-tab" data-view="band">⌚ Mi Band 9</button>
+    <button class="mobile-tab active" data-view="phone">📱 Điện thoại</button>
+    <button class="mobile-tab" data-view="band">⌚ Đồng hồ</button>
     <button class="mobile-tab" data-view="both">⚡ Cả hai</button>
   </div>
 
   <main class="stage">
-    <!-- COLUMN 1: SAMSUNG GALAXY S23 PHONE UI -->
+    <!-- COLUMN 1: PHONE UI -->
     <section class="phone-column" id="phoneColumn">
       <div class="col-heading">
-        <span>📱 Samsung Galaxy S23 App</span>
+        <span>📱 Điện thoại</span>
         <span style="color:#4ade80;font-weight:600;">Tìm trực tiếp + Dẫn đường</span>
       </div>
 
@@ -748,12 +766,12 @@
 
         <!-- Pocket / Screen-Off Simulation Overlay -->
         <div class="phone-pocket-overlay" id="phonePocketOverlay">
-          <div class="pocket-badge">Foreground Service đang chạy nền</div>
-          <div style="font-size:18px;font-weight:700;">Màn hình S23 đã tắt (Bỏ túi)</div>
+          <div class="pocket-badge">Chế độ chạy nền đang hoạt động</div>
+          <div style="font-size:18px;font-weight:700;">Màn hình điện thoại đã tắt</div>
           <div style="font-size:13px;color:#94a3b8;max-width:260px;line-height:1.5;">
-            Bản đồ trên điện thoại tạm dừng vẽ để chống nóng máy. Mi Band 9 vẫn nhận bản đồ vector &lt; 1.5 KB mỗi giây!
+            Bản đồ trên điện thoại tạm dừng vẽ để chống nóng máy. Đồng hồ vẫn nhận bản đồ vector &lt; 1.5 KB mỗi giây!
           </div>
-          <button id="wakePhoneBtn" class="btn btn-primary" style="margin-top:8px;">Bật lại màn hình S23</button>
+          <button id="wakePhoneBtn" class="btn btn-primary" style="margin-top:8px;">Bật lại màn hình điện thoại</button>
         </div>
 
         <!-- Top Phone Overlay -->
@@ -771,7 +789,7 @@
             </div>
           </div>
 
-          <!-- Google Maps Search Bar (visible when exploring) -->
+          <!-- Search Bar (visible when exploring) -->
           <div id="phoneSearchArea">
             <div class="search-pill">
               <span>🔍</span>
@@ -810,17 +828,17 @@
             </div>
 
             <div class="fab-stack">
-              <button class="fab-btn" id="toggleMapThemeBtn" title="Chuyển bản đồ Sáng / Tối">☀️</button>
-              <button class="fab-btn" id="pingBandBtn" title="Test Ping sang Mi Band 9">⌚</button>
+              <button class="fab-btn" id="toggleMapThemeBtn" title="Chuyển bản đồ Sáng / Tối">🌙</button>
+              <button class="fab-btn" id="pingBandBtn" title="Test Ping sang đồng hồ">⌚</button>
               <button class="fab-btn active" id="recenterBtn" title="Theo dõi vị trí xe">🎯</button>
             </div>
           </div>
 
-          <!-- Dynamic Google Maps Bottom Sheet -->
+          <!-- Dynamic Bottom Sheet -->
           <div class="bottom-sheet" id="phoneBottomSheet">
             <div id="sheetIdle">
-              <div class="sheet-title">MiBandNav • Bản đồ trực tiếp</div>
-              <div class="sheet-sub">Tìm địa điểm ở trên hoặc <strong>chạm bất kỳ điểm nào trên map</strong> để tạo tuyến OSRM.</div>
+              <div class="sheet-title">Bản đồ trực tiếp</div>
+              <div class="sheet-sub">Tìm địa điểm ở trên hoặc <strong>chạm bất kỳ điểm nào trên bản đồ</strong> để tạo tuyến đường.</div>
               <div class="sheet-actions">
                 <button id="sheetDemoBtn" class="btn btn-primary">▶ Chạy thử Demo</button>
                 <button id="sheetPingBtn" class="btn btn-ghost">⌚ Test Ping</button>
@@ -831,7 +849,7 @@
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                 <div style="min-width:0;">
                   <div class="sheet-title" id="previewDestName" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Chợ Bến Thành</div>
-                  <div class="sheet-sub" id="previewRouteMeta" style="color:#4ade80;font-weight:700;">Đang tính tuyến OSRM...</div>
+                  <div class="sheet-sub" id="previewRouteMeta" style="color:#16a34a;font-weight:700;">Đang tính tuyến OSRM...</div>
                 </div>
                 <button id="cancelPreviewBtn" class="icon-btn-sm">✕</button>
               </div>
@@ -844,8 +862,8 @@
               <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
                 <div style="min-width:0;">
                   <div style="display:flex;align-items:center;gap:8px;">
-                    <span id="navEtaText" style="font-size:20px;font-weight:800;color:#22c55e;">6 phút</span>
-                    <span id="navDemoBadge" style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;background:rgba(66,133,244,0.2);color:#60a5fa;">LIVE</span>
+                    <span id="navEtaText" style="font-size:20px;font-weight:800;color:#16a34a;">6 phút</span>
+                    <span id="navDemoBadge" style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;background:rgba(66,133,244,0.18);color:#1a73e8;">LIVE</span>
                   </div>
                   <div class="sheet-sub" id="navMetaText">1.8 km • Phố đi bộ Nguyễn Huệ</div>
                 </div>
@@ -857,10 +875,10 @@
       </div>
     </section>
 
-    <!-- COLUMN 2: XIAOMI SMART BAND 9 (192x490) LIVE SIMULATOR -->
+    <!-- COLUMN 2: WATCH SIMULATOR (192x490) -->
     <section class="band-column" id="bandColumn">
       <div class="col-heading" style="width:220px;">
-        <span>⌚ Mi Band 9 (192×490)</span>
+        <span>⌚ Đồng hồ (192×490)</span>
         <span id="sleepCountdownBadge" style="color:#38bdf8;">Sáng: 30s</span>
       </div>
 
@@ -922,16 +940,16 @@
       <div class="inspector-card">
         <div class="metric-grid">
           <div class="metric-box">
-            <div class="metric-label">BLE Payload Size</div>
+            <div class="metric-label">Dung lượng gói BLE</div>
             <div class="metric-value" id="metricBytes" style="color:#4ade80;">0 / 1536 B</div>
           </div>
           <div class="metric-box">
-            <div class="metric-label">Auto-Zoom Lookahead</div>
+            <div class="metric-label">Tầm nhìn Auto-Zoom</div>
             <div class="metric-value" id="metricZoom" style="color:#60a5fa;">150 m</div>
           </div>
           <div class="metric-box">
-            <div class="metric-label">Heading-Up Góc xe</div>
-            <div class="metric-value" id="metricHeading">0°</div>
+            <div class="metric-label">Góc hướng xe</div>
+            <div class="metric-value" id="metricHeading">90°</div>
           </div>
           <div class="metric-box">
             <div class="metric-label">Cảnh báo 300m phía trước</div>
@@ -942,29 +960,29 @@
         <div>
           <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Cách thử nhanh trong 30 giây:</div>
           <ul class="guide-list">
-            <li>Bấm <strong>▶ Chạy thử Demo (Quận 1)</strong> để xem xe chạy qua <strong>Camera phạt nguội 60 km/h</strong> trên Võ Văn Kiệt → rẽ Lê Lợi → Nguyễn Huệ đồng bộ trực tiếp sang Mi Band 9.</li>
-            <li>Hoặc <strong>gõ bất kỳ địa điểm nào ở Việt Nam</strong> vào ô tìm kiếm (VD: <em>Nhà thờ Đức Bà</em>, <em>Bitexco</em>) hoặc <strong>chạm trực tiếp lên bản đồ</strong> → app gọi OSRM tính tuyến xanh dương và bấm <strong>Bắt đầu</strong> để chạy mô phỏng chính tuyến đó!</li>
-            <li>Thử bấm <strong>📱 Tắt màn S23 (Bỏ túi)</strong> để thấy Mi Band 9 vẫn tiếp tục dẫn đường, và bấm <strong>🌙 Test ngủ 30s</strong> rồi chạm vào mặt đồng hồ để thử tính năng tự tắt/mở màn hình tiết kiệm pin.</li>
+            <li>Bấm <strong>▶ Chạy thử Demo (Quận 1)</strong> để xem xe chạy qua <strong>Camera phạt nguội 60 km/h</strong> trên Võ Văn Kiệt → rẽ Lê Lợi → Nguyễn Huệ đồng bộ trực tiếp giữa điện thoại và đồng hồ.</li>
+            <li>Hoặc <strong>gõ bất kỳ địa điểm nào ở Việt Nam</strong> vào ô tìm kiếm (VD: <em>Nhà thờ Đức Bà</em>, <em>Bitexco</em>) hoặc <strong>chạm trực tiếp lên bản đồ</strong> → app tự tính tuyến xanh dương và bấm <strong>Bắt đầu</strong> để chạy mô phỏng chính tuyến đó.</li>
+            <li>Thử bấm <strong>📱 Tắt màn điện thoại (Bỏ túi)</strong> để thấy đồng hồ vẫn tiếp tục dẫn đường, và bấm <strong>🌙 Test ngủ 30s</strong> rồi chạm vào mặt đồng hồ để thử tính năng tự tắt/mở màn hình tiết kiệm pin.</li>
           </ul>
         </div>
 
         <div>
           <div style="font-size:12px;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;">
-            <span>Gói JSON thực tế gửi qua BLE (Zero PNG Tiles)</span>
+            <span>Gói JSON thực tế gửi qua BLE (Không gửi ảnh)</span>
             <span style="color:#4ade80;font-family:'JetBrains Mono',monospace;font-size:11px;">Protocol v1</span>
           </div>
-          <pre class="json-preview" id="jsonPreview">{ "waiting": "Bấm Chạy thử Demo hoặc chọn điểm đến..." }</pre>
+          <pre class="json-preview" id="jsonPreview">{ "status": "Ready" }</pre>
         </div>
       </div>
     </section>
   </main>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
     'use strict'
 
     // =========================================================================
-    // 1. Sample Vietnam Traffic Alerts & Surrounding Road Grid (District 1)
+    // 1. Sample Vietnam Traffic Alerts & Surrounding Road Grid
     // =========================================================================
     const VN_ALERTS = [
       { id: 'cam_vvk', type: 'speed_cam', lat: 10.7668, lon: 106.6952, bearing: 90, val: 60, desc: 'Camera phạt nguội Võ Văn Kiệt (60 km/h)' },
@@ -974,16 +992,16 @@
       { id: 'cam_hn', type: 'speed_cam', lat: 21.0642, lon: 105.8058, bearing: 0, val: 80, desc: 'Camera tốc độ Võ Chí Công (80 km/h)' }
     ]
 
-    // Representative surrounding District 1 streets for crisp Mi Band 9 vector map projection
     const DEMO_SURROUNDING_ROADS = [
-      [[10.7668, 106.6890], [10.7668, 106.7040]], // Vo Van Kiet
-      [[10.7640, 106.6952], [10.7745, 106.6952]], // Calmette / Ky Con cross
-      [[10.7668, 106.6980], [10.7760, 106.6980]], // Pham Hong Thai / Ben Thanh
-      [[10.7720, 106.6960], [10.7746, 106.7035]], // Le Loi
+      [[10.7668, 106.6880], [10.7668, 106.7045]], // Vo Van Kiet
+      [[10.7640, 106.6932], [10.7735, 106.6932]], // Yersin / Co Giang
+      [[10.7640, 106.6952], [10.7745, 106.6952]], // Calmette / Ky Con
+      [[10.7668, 106.6980], [10.7765, 106.6980]], // Ben Thanh / Pham Hong Thai
+      [[10.7720, 106.6960], [10.7746, 106.7038]], // Le Loi
       [[10.7705, 106.7009], [10.7785, 106.7009]], // Pasteur
       [[10.7715, 106.7034], [10.7785, 106.7034]], // Nguyen Hue
       [[10.7760, 106.6960], [10.7760, 106.7060]], // Le Thanh Ton
-      [[10.7700, 106.6930], [10.7700, 106.7030]]  // Ham Nghi
+      [[10.7700, 106.6920], [10.7700, 106.7035]]  // Ham Nghi
     ]
 
     const DIRECTION_GLYPHS = {
@@ -998,7 +1016,7 @@
     }
 
     // =========================================================================
-    // 2. GeoMath & Heading-Up Vector Projector (Mirrors Android VectorMapProjector.kt)
+    // 2. GeoMath & Heading-Up Vector Projector
     // =========================================================================
     const METERS_PER_DEG_LAT = 111320
     const CANVAS_W = 192
@@ -1102,7 +1120,7 @@
     }
 
     // =========================================================================
-    // 3. Mi Band 9 1-Pass Canvas Renderer (Mirrors miband-vela/src/render/mapCanvasRenderer.js)
+    // 3. Watch 1-Pass Vector Canvas Renderer (192x284)
     // =========================================================================
     const bandCanvas = document.getElementById('bandCanvas')
     const bandCtx = bandCanvas.getContext('2d')
@@ -1168,10 +1186,10 @@
     }
 
     // =========================================================================
-    // 4. Interactive Leaflet Map (Samsung S23) + Live OSRM & Nominatim Integration
+    // 4. Interactive Leaflet Map (Bright Google Maps Day default + OSM failover)
     // =========================================================================
     const state = {
-      darkMap: true,
+      darkMap: false,
       followVehicle: true,
       pos: [10.7668, 106.6922],
       heading: 90,
@@ -1181,6 +1199,7 @@
       isDemo: false,
       routeCoords: [],
       routeSteps: [],
+      surroundingRoads: DEMO_SURROUNDING_ROADS.slice(),
       routeDistMeters: 0,
       routeDurSeconds: 0,
       destCoords: null,
@@ -1193,10 +1212,35 @@
       simIndex: 0
     }
 
-    const map = L.map('phoneMap', { zoomControl: false }).setView(state.pos, 16)
-    const darkTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '© OSM © CARTO' })
-    const lightTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '© OSM © CARTO' })
-    darkTiles.addTo(map)
+    const map = L.map('phoneMap', { zoomControl: false, preferCanvas: false }).setView(state.pos, 16)
+
+    // Primary: OpenStreetMap Standard (highest reliability worldwide & in Vietnam, bright Google-Maps-like roads/parks/water)
+    const osmTileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap'
+    })
+    // Secondary fallback: CartoDB Voyager if OSM tile fails
+    const voyagerTileLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      maxZoom: 19,
+      attribution: '© OSM © CARTO'
+    })
+
+    let tileErrors = 0
+    let switchedFallback = false
+    osmTileLayer.on('tileerror', () => {
+      tileErrors += 1
+      if (tileErrors >= 3 && !switchedFallback) {
+        switchedFallback = true
+        map.removeLayer(osmTileLayer)
+        voyagerTileLayer.addTo(map)
+      }
+    })
+    osmTileLayer.addTo(map)
+
+    // Ensure Leaflet recalculates dimensions cleanly after fonts/layout settle
+    window.addEventListener('load', () => map.invalidateSize())
+    window.addEventListener('resize', () => map.invalidateSize())
+    setTimeout(() => map.invalidateSize(), 250)
 
     let routeCasingLayer = null
     let routeCoreLayer = null
@@ -1217,7 +1261,6 @@
 
     const vehicleMarker = L.marker(state.pos, { icon: createVehicleIcon(state.heading), zIndexOffset: 900 }).addTo(map)
 
-    // Render Vietnam Traffic Cameras & Road Signs onto Phone Map
     for (const a of VN_ALERTS) {
       const isCam = a.type === 'speed_cam' || a.type === 'red_light_cam'
       const icon = L.divIcon({
@@ -1234,7 +1277,6 @@
       document.getElementById('recenterBtn').classList.remove('active')
     })
 
-    // Click anywhere on map to pick destination & calculate OSRM route
     map.on('click', (e) => {
       if (state.isNavigating) return
       selectDestination([e.latlng.lat, e.latlng.lng], `Điểm ghim (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`)
@@ -1283,6 +1325,41 @@
       return 'straight'
     }
 
+    function buildLocalFallbackGrid(centerLat, centerLon) {
+      const roads = []
+      for (let i = -3; i <= 3; i++) {
+        const d = i * 0.0012
+        roads.push([[centerLat + d, centerLon - 0.004], [centerLat + d, centerLon + 0.004]])
+        roads.push([[centerLat - 0.004, centerLon + d], [centerLat + 0.004, centerLon + d]])
+      }
+      return roads
+    }
+
+    async function refreshSurroundingRoads(centerLat, centerLon) {
+      if (haversineMeters(centerLat, centerLon, 10.771, 106.698) < 2200) {
+        state.surroundingRoads = DEMO_SURROUNDING_ROADS.slice()
+        return
+      }
+      state.surroundingRoads = buildLocalFallbackGrid(centerLat, centerLon)
+      try {
+        const q = `[out:json][timeout:6];way["highway"~"^(primary|secondary|tertiary|residential)$"](${centerLat - 0.006},${centerLon - 0.006},${centerLat + 0.006},${centerLon + 0.006});out geom 40;`
+        const res = await fetch('https://overpass-api.de/api/interpreter', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'data=' + encodeURIComponent(q)
+        })
+        const json = await res.json()
+        const ways = (json.elements || [])
+          .filter((el) => el.type === 'way' && Array.isArray(el.geometry) && el.geometry.length >= 2)
+          .map((el) => el.geometry.map((g) => [g.lat, g.lon]))
+        if (ways.length >= 3) {
+          state.surroundingRoads = ways
+        }
+      } catch (_err) {
+        // Keep clean local fallback grid
+      }
+    }
+
     async function selectDestination(destLatLon, name) {
       stopSimulation()
       state.destCoords = destLatLon
@@ -1291,13 +1368,13 @@
       setDestMarker(destLatLon, name)
       updateSheetMode('preview')
       document.getElementById('previewDestName').textContent = name
-      document.getElementById('previewRouteMeta').textContent = 'Đang gọi OSRM tính tuyến xanh...'
+      document.getElementById('previewRouteMeta').textContent = 'Đang tính tuyến OSRM...'
 
-      // For Hanoi landmark while positioned in HCMC, move start point near Hanoi so route is realistic
       if (haversineMeters(state.pos[0], state.pos[1], destLatLon[0], destLatLon[1]) > 50000) {
         state.pos = [destLatLon[0] - 0.012, destLatLon[1] - 0.008]
         vehicleMarker.setLatLng(state.pos)
       }
+      refreshSurroundingRoads(state.pos[0], state.pos[1])
 
       try {
         const url = `https://router.project-osrm.org/route/v1/driving/${state.pos[1]},${state.pos[0]};${destLatLon[1]},${destLatLon[0]}?overview=full&geometries=geojson&steps=true`
@@ -1321,7 +1398,6 @@
           throw new Error('Không tìm thấy tuyến đường')
         }
       } catch (_err) {
-        // Offline / fallback direct polyline
         state.routeCoords = [state.pos, destLatLon]
         state.routeDistMeters = Math.round(haversineMeters(state.pos[0], state.pos[1], destLatLon[0], destLatLon[1]))
         state.routeDurSeconds = Math.max(60, Math.round(state.routeDistMeters / 7))
@@ -1334,7 +1410,7 @@
     }
 
     // =========================================================================
-    // 5. Simulation Engine (Saigon Demo OR Any Custom Searched OSRM Route)
+    // 5. Simulation Engine (Saigon Demo OR Custom Searched OSRM Route)
     // =========================================================================
     function subdividePath(coords, targetStepMeters = 22) {
       const out = []
@@ -1364,6 +1440,7 @@
         [10.7758, 106.7034]
       ]
       state.isDemo = true
+      state.surroundingRoads = DEMO_SURROUNDING_ROADS.slice()
       state.destCoords = waypoints[waypoints.length - 1]
       state.destName = 'Phố đi bộ Nguyễn Huệ (Demo Quận 1)'
       state.routeCoords = subdividePath(waypoints, 22)
@@ -1399,7 +1476,6 @@
           state.heading = bearingDegrees(cur[0], cur[1], next[0], next[1])
         }
 
-        // Realistic speed variation: faster on Vo Van Kiet (64 km/h -> overspeed near 60 cam), slower downtown
         const ratio = state.simIndex / Math.max(1, smooth.length - 1)
         state.spd = state.isDemo
           ? (ratio < 0.34 ? 64 : ratio < 0.78 ? 44 : 28)
@@ -1410,7 +1486,6 @@
         const remainMeters = Math.round(state.routeDistMeters * remainRatio)
         const remainSec = Math.max(30, Math.round(state.routeDurSeconds * remainRatio))
 
-        // Resolve upcoming maneuver step
         const actionable = state.routeSteps.length > 1 ? state.routeSteps.slice(state.isDemo ? 0 : 1) : state.routeSteps
         let chosen = actionable[actionable.length - 1] || { dir: 'arrive', road: state.destName, loc: smooth[smooth.length - 1] }
         let bestD = Infinity
@@ -1425,9 +1500,8 @@
         const lookahead = lookaheadForSpeed(state.spd)
         const pxPerMeter = VEHICLE_Y / lookahead
 
-        // Project Heading-Up vector map for Mi Band 9
         const projRoute = projectPolyline(smooth.slice(Math.max(0, state.simIndex - 2), state.simIndex + 30), cur[0], cur[1], state.heading, pxPerMeter)
-        const projRoads = DEMO_SURROUNDING_ROADS
+        const projRoads = state.surroundingRoads
           .map((r) => projectPolyline(r, cur[0], cur[1], state.heading, pxPerMeter))
           .filter((r) => r.length >= 2)
 
@@ -1441,7 +1515,6 @@
         }
 
         applyLiveFrame(payload, remainMeters, remainSec, lookahead)
-
         state.simIndex = (state.simIndex + 1) % smooth.length
       }
 
@@ -1461,7 +1534,6 @@
       const rawJson = JSON.stringify(payload)
       const byteSize = new TextEncoder().encode(rawJson).length
 
-      // Update Phone Map & HUD
       vehicleMarker.setLatLng(state.pos)
       vehicleMarker.setIcon(createVehicleIcon(state.heading))
       if (state.followVehicle) {
@@ -1497,7 +1569,6 @@
         phoneAlertEl.className = 'phone-alert-banner'
       }
 
-      // Update Mi Band 9 HUD & Haptics
       document.getElementById('bandSpeedVal').textContent = payload.spd
       document.getElementById('bandSpeedVal').classList.toggle('over', isOver)
       const bandLim = document.getElementById('bandLimitCircle')
@@ -1514,7 +1585,6 @@
         bandNavBox.style.visibility = 'hidden'
       }
 
-      // Distinct vibration notification when a new alert/turn triggers
       const hapticKey = payload.alert
         ? `alert:${payload.alert.type}`
         : (payload.nav && payload.nav.dist <= 80 ? `turn:${payload.nav.dir}:${payload.nav.road}` : '')
@@ -1534,12 +1604,10 @@
         state.lastHapticKey = ''
       }
 
-      // Event-driven 1-pass Canvas render ONLY if Mi Band 9 screen is awake (AC-207)
       if (!state.bandSleeping) {
         renderBandCanvas(payload)
       }
 
-      // Update BLE Protocol Inspector
       document.getElementById('metricBytes').textContent = `${byteSize} / 1536 B`
       document.getElementById('metricZoom').textContent = `${lookahead} m`
       document.getElementById('metricHeading').textContent = `${Math.round(state.heading)}°`
@@ -1569,7 +1637,7 @@
     }
 
     // =========================================================================
-    // 6. 30-Second Smart Screen Sleep Timer (AC-207)
+    // 6. 30-Second Smart Screen Sleep Timer
     // =========================================================================
     function wakeBandScreen(reason) {
       state.bandSleeping = false
@@ -1641,7 +1709,7 @@
           })
         })
       } catch (_err) {
-        searchDropdown.innerHTML = '<div class="search-item"><div class="search-item-sub">Lỗi kết nối Nominatim — hãy chọn chip nhanh hoặc bấm trực tiếp lên bản đồ.</div></div>'
+        searchDropdown.innerHTML = '<div class="search-item"><div class="search-item-sub">Lỗi tìm kiếm — hãy chọn gợi ý nhanh hoặc chạm trực tiếp lên bản đồ.</div></div>'
       }
     }
 
@@ -1672,6 +1740,26 @@
       beginNavigationLoop()
     })
 
+    function renderInitialIdleWatchMap() {
+      const pxPerMeter = VEHICLE_Y / 250
+      const projRoads = state.surroundingRoads
+        .map((r) => projectPolyline(r, state.pos[0], state.pos[1], state.heading, pxPerMeter))
+        .filter((r) => r.length >= 2)
+      const idlePayload = {
+        ts: Date.now(),
+        spd: 0,
+        lim: 60,
+        nav: null,
+        alert: null,
+        map: { route: [], roads: projRoads }
+      }
+      state.lastPayload = idlePayload
+      renderBandCanvas(idlePayload)
+      const rawJson = JSON.stringify(idlePayload)
+      document.getElementById('metricBytes').textContent = `${new TextEncoder().encode(rawJson).length} / 1536 B`
+      document.getElementById('jsonPreview').textContent = JSON.stringify(idlePayload, null, 2)
+    }
+
     function resetToIdle() {
       stopSimulation()
       state.isNavigating = false
@@ -1685,15 +1773,14 @@
       document.getElementById('phoneSpeedNum').textContent = '0'
       document.getElementById('bandSpeedVal').textContent = '0'
       updateSheetMode('idle')
-      renderBandCanvas({ map: { route: [], roads: [] } })
+      renderInitialIdleWatchMap()
     }
 
     document.getElementById('cancelPreviewBtn').addEventListener('click', resetToIdle)
     document.getElementById('exitNavBtn').addEventListener('click', resetToIdle)
 
-    // Ping Test
     function sendTestPing() {
-      wakeBandScreen('Nhận Ping từ S23')
+      wakeBandScreen('Nhận Ping từ điện thoại')
       triggerBandVibrate('📳 Connected! ACK RTT = 24 ms (64 bytes)')
       document.getElementById('bandStatusText').textContent = 'Connected'
       document.getElementById('bandFooterText').textContent = 'Ping OK • 24ms'
@@ -1704,21 +1791,12 @@
     document.getElementById('pingBandBtn').addEventListener('click', sendTestPing)
     document.getElementById('sheetPingBtn').addEventListener('click', sendTestPing)
 
-    // Day / Dark Map Theme Toggle
+    // Day / Dark Map Theme Toggle (Default: bright Google Maps Day mode!)
     document.getElementById('toggleMapThemeBtn').addEventListener('click', (e) => {
       state.darkMap = !state.darkMap
       const frame = document.getElementById('phoneFrame')
-      if (state.darkMap) {
-        map.removeLayer(lightTiles)
-        darkTiles.addTo(map)
-        frame.classList.remove('light-theme')
-        e.currentTarget.textContent = '☀️'
-      } else {
-        map.removeLayer(darkTiles)
-        lightTiles.addTo(map)
-        frame.classList.add('light-theme')
-        e.currentTarget.textContent = '🌙'
-      }
+      frame.classList.toggle('dark-theme', state.darkMap)
+      e.currentTarget.textContent = state.darkMap ? '☀️' : '🌙'
     })
 
     // Recenter GPS
@@ -1728,7 +1806,7 @@
       map.setView(state.pos, 17, { animate: true })
     })
 
-    // Pocket Mode (Screen-off Samsung S23)
+    // Pocket Mode (Screen-off phone)
     const pocketOverlay = document.getElementById('phonePocketOverlay')
     document.getElementById('pocketModeBtn').addEventListener('click', () => {
       pocketOverlay.classList.toggle('active')
@@ -1737,7 +1815,7 @@
       pocketOverlay.classList.remove('active')
     })
 
-    // Band 9 Screen Wake / Sleep Interactions
+    // Watch Screen Wake / Sleep Interactions
     document.getElementById('bandScreen').addEventListener('click', () => wakeBandScreen('Chạm màn hình'))
     document.getElementById('wristRaiseBtn').addEventListener('click', () => wakeBandScreen('Đưa cổ tay lên'))
     document.getElementById('forceSleepBtn').addEventListener('click', sleepBandScreen)
@@ -1750,12 +1828,12 @@
         const v = tab.dataset.view
         document.getElementById('phoneColumn').classList.toggle('mobile-hidden', v === 'band')
         document.getElementById('bandColumn').classList.toggle('mobile-hidden', v === 'phone')
-        setTimeout(() => map.invalidateSize(), 60)
+        setTimeout(() => map.invalidateSize(), 100)
       })
     })
 
-    // Initial render
-    renderBandCanvas({ map: { route: [], roads: [] } })
+    // Initial render with surrounding District 1 streets immediately visible on Watch canvas too!
+    renderInitialIdleWatchMap()
   </script>
 </body>
 </html>
