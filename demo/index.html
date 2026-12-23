@@ -556,64 +556,41 @@
       background: #16a34a;
       margin-bottom: 4px;
     }
-    .band-alert-pill {
-      width: 156px;
-      padding: 5px 8px;
-      border-radius: 10px;
-      background: #dc2626;
-      color: #ffffff;
-      font-size: 10.5px;
-      font-weight: 800;
-      text-align: center;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      display: none;
-      margin-top: 4px;
-      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.25);
-    }
-    .band-alert-pill.active { display: block; }
-    .band-alert-pill.amber {
-      background: #d97706;
-      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.25);
-    }
-
-    /* Main Turn-by-Turn Hero */
+    /* Main Turn-by-Turn Hero (Extra-large intuitive SVG arrow, zero layout jump) */
     .band-nav-hero {
-      width: 176px;
+      width: 178px;
       flex: 1;
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 4px 6px;
+      padding: 6px 6px 2px;
     }
     .band-nav-hero.active { display: flex; }
     .band-arrow-card {
-      width: 90px;
-      height: 90px;
-      border-radius: 24px;
+      width: 120px;
+      height: 120px;
+      border-radius: 30px;
       background: #0f766e;
       display: grid;
       place-items: center;
-      margin-bottom: 10px;
-      box-shadow: 0 8px 18px rgba(15, 118, 110, 0.28);
+      margin-bottom: 12px;
+      box-shadow: 0 10px 22px rgba(15, 118, 110, 0.30);
       transition: background 0.2s ease, transform 0.2s ease;
     }
     .band-arrow-card.soon {
       background: #ea580c;
-      box-shadow: 0 8px 20px rgba(234, 88, 12, 0.36);
+      box-shadow: 0 10px 24px rgba(234, 88, 12, 0.38);
       transform: scale(1.04);
     }
-    .band-arrow-glyph {
-      font-size: 54px;
-      font-weight: 800;
-      color: #ffffff;
-      line-height: 1;
+    .band-arrow-svg {
+      width: 84px;
+      height: 84px;
+      display: block;
     }
     .band-nav-action {
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 800;
       color: #0f766e;
       letter-spacing: 0.2px;
@@ -621,19 +598,19 @@
     }
     .band-nav-action.soon { color: #ea580c; }
     .band-nav-dist {
-      font-size: 33px;
+      font-size: 36px;
       font-weight: 800;
       color: #0f172a;
       line-height: 1.05;
-      margin-bottom: 6px;
-      letter-spacing: -0.6px;
+      margin-bottom: 5px;
+      letter-spacing: -0.7px;
     }
     .band-nav-road {
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 700;
       color: #334155;
       line-height: 1.25;
-      max-width: 164px;
+      max-width: 166px;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
@@ -654,19 +631,17 @@
     }
     .band-idle-hero.hidden { display: none; }
     .band-idle-badge {
-      width: 72px;
-      height: 72px;
+      width: 86px;
+      height: 86px;
       border-radius: 50%;
       background: #e2e8f0;
       color: #1a73e8;
-      font-size: 34px;
-      font-weight: 800;
       display: grid;
       place-items: center;
       margin-bottom: 4px;
     }
     .band-idle-title {
-      font-size: 17px;
+      font-size: 18px;
       font-weight: 800;
       color: #0f172a;
     }
@@ -676,31 +651,67 @@
       line-height: 1.35;
     }
 
-    /* Centered Vietnam Road Speed Limit Sign (Road limit ONLY, no vehicle speed) */
-    .band-limit-section {
-      width: 192px;
+    /* Fixed Bottom Sign Row: VietMap-style Road Speed Limit + Camera/Warning Sign Badge */
+    .band-signs-row {
+      width: 164px;
+      height: 76px;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding-bottom: 8px;
-      min-height: 78px;
+      gap: 10px;
+      padding-bottom: 6px;
     }
     .band-limit-circle {
-      width: 68px;
-      height: 68px;
+      width: 64px;
+      height: 64px;
       border-radius: 50%;
       border: 6px solid #dc2626;
       background: #ffffff;
       color: #000000;
       font-weight: 800;
-      font-size: 27px;
+      font-size: 26px;
       display: none;
       align-items: center;
       justify-content: center;
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+      flex-shrink: 0;
     }
     .band-limit-circle.visible { display: flex; }
+
+    .band-alert-sign {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 5px solid #dc2626;
+      background: #ffffff;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.22);
+      flex-shrink: 0;
+    }
+    .band-alert-sign.active { display: flex; }
+    .band-alert-sign.amber {
+      border-color: #d97706;
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.22);
+    }
+    .band-alert-sign-icon {
+      width: 24px;
+      height: 24px;
+      display: block;
+    }
+    .band-alert-sign-dist {
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #ffffff;
+      background: #dc2626;
+      padding: 1px 5px;
+      border-radius: 6px;
+      line-height: 1.15;
+    }
+    .band-alert-sign.amber .band-alert-sign-dist { background: #d97706; }
     .band-safe-bottom {
       width: 192px;
       height: 36px;
@@ -962,25 +973,22 @@
     <section class="band-column" id="bandColumn">
       <div class="col-heading" style="width:220px;">
         <span>⌚ Đồng hồ (192×490)</span>
-        <span id="sleepCountdownBadge" style="color:#38bdf8;">Sáng: 30s</span>
+        <span id="sleepCountdownBadge" style="color:#38bdf8;">Sáng: 60s</span>
       </div>
 
       <div class="band-strap-top"></div>
       <div class="band-bezel" id="bandBezel">
-        <div class="band-screen" id="bandScreen" title="Chạm mặt đồng hồ để đánh thức & đặt lại 30 giây">
-          <!-- Safe Top 38px: Tiny digital clock + green connection dot -->
+        <div class="band-screen" id="bandScreen" title="Chạm mặt đồng hồ để đánh thức & đặt lại 1 phút (60 giây)">
+          <!-- Safe Top 38px: Tiny digital clock + green connection dot (NO jumping alert bar!) -->
           <div class="band-safe-top">
             <span class="band-conn-dot" id="bandConnDot"></span>
             <span id="bandClockText">08:58</span>
           </div>
 
-          <!-- Optional Forward Alert Pill (Camera / Sign <= 300m) -->
-          <div class="band-alert-pill" id="bandAlertPill">CAM TOC DO 60 • 240m</div>
-
-          <!-- Active Turn-by-Turn Hero (NO map, NO vehicle speed) -->
+          <!-- Active Turn-by-Turn Hero (Extra-Large Intuitive SVG Turn Arrow) -->
           <div class="band-nav-hero" id="bandNavHero">
             <div class="band-arrow-card" id="bandArrowCard">
-              <div class="band-arrow-glyph" id="bandNavArrow">←</div>
+              <div id="bandNavArrow" class="band-arrow-svg"></div>
             </div>
             <div class="band-nav-action" id="bandNavAction">Rẽ trái</div>
             <div class="band-nav-dist" id="bandNavDist">180 m</div>
@@ -989,20 +997,28 @@
 
           <!-- Clean Idle State -->
           <div class="band-idle-hero" id="bandIdleHero">
-            <div class="band-idle-badge">↑</div>
+            <div class="band-idle-badge">
+              <svg width="46" height="46" viewBox="0 0 64 64" fill="none">
+                <path d="M32 10L50 52L32 42L14 52L32 10Z" fill="#1A73E8"/>
+              </svg>
+            </div>
             <div class="band-idle-title">Sẵn sàng</div>
             <div class="band-idle-sub">Chọn điểm đến trên điện thoại để bắt đầu chỉ hướng</div>
           </div>
 
-          <!-- Centered Vietnam Road Speed Limit Sign (Road limit ONLY) -->
-          <div class="band-limit-section">
+          <!-- Fixed Bottom VietMap-Style Sign Cluster (Speed Limit + Camera/Sign Icon, zero layout jumping) -->
+          <div class="band-signs-row">
             <div class="band-limit-circle visible" id="bandLimitCircle">60</div>
+            <div class="band-alert-sign" id="bandAlertSign">
+              <div id="bandAlertSignIcon" class="band-alert-sign-icon"></div>
+              <div id="bandAlertSignDist" class="band-alert-sign-dist">240m</div>
+            </div>
           </div>
 
           <!-- Safe Bottom 36px -->
           <div class="band-safe-bottom" id="bandFooterText"></div>
 
-          <!-- 30s Auto-Sleep: Pure Pitch-Black Off Screen (no text/icons) -->
+          <!-- 60s (1-min) Auto-Sleep: Pure Pitch-Black Off Screen (zero text/icons) -->
           <div class="band-sleep-overlay" id="bandSleepOverlay"></div>
         </div>
       </div>
@@ -1043,11 +1059,11 @@
         </div>
 
         <div>
-          <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Cách thử nhanh trong 30 giây:</div>
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Cách thử nhanh:</div>
           <ul class="guide-list">
-            <li>Bấm <strong>▶ Chạy thử Demo (Quận 1)</strong> để xem đồng hồ hiển thị <strong>mũi tên rẽ lớn + tên đường + biển giới hạn tốc độ của đường</strong> và tự <strong>rung khi gần đến ngã rẽ</strong> hoặc gặp camera phạt nguội.</li>
+            <li>Bấm <strong>▶ Chạy thử Demo (Quận 1)</strong> để xem đồng hồ hiển thị <strong>mũi tên điều hướng lớn + khoảng cách + tên đường</strong>, kèm cụm <strong>biển giới hạn &amp; biển camera ở phía dưới</strong> (không nhảy thanh trên) và tự rung khi gần ngã rẽ.</li>
             <li>Hoặc <strong>gõ bất kỳ địa điểm nào ở Việt Nam</strong> vào ô tìm kiếm (VD: <em>Nhà thờ Đức Bà</em>, <em>Bitexco</em>) hoặc <strong>chạm trực tiếp lên bản đồ điện thoại</strong> để tạo tuyến dẫn đường thật.</li>
-            <li>Thử bấm <strong>🌙 Test tắt màn</strong> để thấy màn hình đồng hồ tắt đen hoàn toàn (tiết kiệm pin tối đa), sau đó <strong>chạm mặt đồng hồ</strong> hoặc đợi tới gần ngã rẽ đồng hồ sẽ tự rung và bật sáng lại.</li>
+            <li>Mỗi lần bật sáng đồng hồ giữ sáng <strong>1 phút (60 giây)</strong> rồi tự tắt đen hoàn toàn — bấm <strong>🌙 Test tắt màn</strong> rồi chạm mặt đồng hồ hoặc đợi tới ngã rẽ để thử tự bật sáng lại.</li>
           </ul>
         </div>
 
@@ -1192,29 +1208,70 @@
     }
 
     // =========================================================================
-    // 3. Watch Daylight White Turn-by-Turn & Road Speed Limit HUD Renderer
+    // 3. Watch Daylight White Turn-by-Turn & VietMap-Style Bottom Signs Renderer
     // =========================================================================
+    function getTurnArrowSvg(dir) {
+      const common = 'stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"'
+      switch (dir) {
+        case 'left':
+          return `<svg viewBox="0 0 80 80" width="84" height="84"><path d="M52 68V38C52 31 47 26 40 26H18" ${common}/><path d="M31 13L16 26L31 39" ${common}/></svg>`
+        case 'right':
+          return `<svg viewBox="0 0 80 80" width="84" height="84"><path d="M28 68V38C28 31 33 26 40 26H62" ${common}/><path d="M49 13L64 26L49 39" ${common}/></svg>`
+        case 'slight_left':
+          return `<svg viewBox="0 0 80 80" width="84" height="84"><path d="M48 68V44L24 20" ${common}/><path d="M22 36L22 18H40" ${common}/></svg>`
+        case 'slight_right':
+          return `<svg viewBox="0 0 80 80" width="84" height="84"><path d="M32 68V44L56 20" ${common}/><path d="M58 36L58 18H40" ${common}/></svg>`
+        case 'sharp_left':
+          return `<svg viewBox="0 0 80 80" width="84" height="84"><path d="M54 68V24L22 50" ${common}/><path d="M20 34L20 52H38" ${common}/></svg>`
+        case 'sharp_right':
+          return `<svg viewBox="0 0 80 80" width="84" height="84"><path d="M26 68V24L58 50" ${common}/><path d="M60 34L60 52H42" ${common}/></svg>`
+        case 'uturn':
+          return `<svg viewBox="0 0 80 80" width="84" height="84"><path d="M54 66V30C54 19 46 12 36 12C26 12 18 19 18 30V54" ${common}/><path d="M8 44L18 56L28 44" ${common}/></svg>`
+        case 'roundabout':
+          return `<svg viewBox="0 0 80 80" width="84" height="84"><circle cx="40" cy="44" r="14" ${common}/><path d="M40 58V70M40 30V14" ${common}/><path d="M29 24L40 12L51 24" ${common}/></svg>`
+        case 'arrive':
+          return `<svg viewBox="0 0 80 80" width="84" height="84"><path d="M40 12C28 12 19 21 19 33C19 49 40 68 40 68C40 68 61 49 61 33C61 21 52 12 40 12Z" ${common}/><circle cx="40" cy="33" r="7" fill="#FFFFFF"/></svg>`
+        default:
+          return `<svg viewBox="0 0 80 80" width="84" height="84"><path d="M40 68V16" ${common}/><path d="M24 31L40 14L56 31" ${common}/></svg>`
+      }
+    }
+
+    function getAlertSignIconSvg(type) {
+      if (type === 'speed_cam' || type === 'red_light_cam') {
+        return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+          <rect x="3" y="8" width="22" height="14" rx="3.5" fill="#DC2626"/>
+          <path d="M9.5 8L11.2 5H16.8L18.5 8" fill="#DC2626"/>
+          <circle cx="14" cy="15" r="4.5" fill="#FFFFFF"/>
+          <circle cx="14" cy="15" r="2.2" fill="#0F172A"/>
+          <circle cx="20.5" cy="11.5" r="1.2" fill="#FEE2E2"/>
+        </svg>`
+      }
+      return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+        <path d="M14 4L25 23H3L14 4Z" fill="#D97706"/>
+        <rect x="12.7" y="10.5" width="2.6" height="6.8" rx="1.3" fill="#FFFFFF"/>
+        <circle cx="14" cy="19.8" r="1.4" fill="#FFFFFF"/>
+      </svg>`
+    }
+
     function renderBandHud(payload) {
       const navHero = document.getElementById('bandNavHero')
       const idleHero = document.getElementById('bandIdleHero')
-      const alertPill = document.getElementById('bandAlertPill')
       const limitEl = document.getElementById('bandLimitCircle')
+      const alertSign = document.getElementById('bandAlertSign')
 
       // Road speed limit sign ONLY (no current vehicle speed displayed on watch)
       const lim = payload && typeof payload.lim === 'number' ? payload.lim : 0
       limitEl.textContent = lim
       limitEl.classList.toggle('visible', lim > 0)
 
-      // Forward camera / road sign alert pill (skip overspeed since vehicle speed is hidden on watch)
+      // Bottom VietMap-style circular camera/sign badge (NO jumping top banner!)
       if (payload && payload.alert && payload.alert.type !== 'overspeed') {
-        const isCritical = payload.alert.type === 'speed_cam' || payload.alert.type === 'red_light_cam'
-        const base = ALERT_LABELS[payload.alert.type] || payload.alert.type
-        const valStr = payload.alert.val > 0 ? ` ${payload.alert.val}` : ''
-        const distStr = payload.alert.dist > 0 ? ` • ${payload.alert.dist}m` : ''
-        alertPill.textContent = `${base}${valStr}${distStr}`
-        alertPill.className = `band-alert-pill active ${isCritical ? '' : 'amber'}`
+        const isCam = payload.alert.type === 'speed_cam' || payload.alert.type === 'red_light_cam'
+        alertSign.className = `band-alert-sign active ${isCam ? '' : 'amber'}`
+        document.getElementById('bandAlertSignIcon').innerHTML = getAlertSignIconSvg(payload.alert.type)
+        document.getElementById('bandAlertSignDist').textContent = payload.alert.dist > 0 ? `${payload.alert.dist}m` : 'CAM'
       } else {
-        alertPill.className = 'band-alert-pill'
+        alertSign.className = 'band-alert-sign'
       }
 
       // Main Turn-by-Turn hero vs clean idle screen
@@ -1223,7 +1280,7 @@
         idleHero.classList.add('hidden')
         const isTurnSoon = payload.nav.dist > 0 && payload.nav.dist <= 100 && payload.nav.dir !== 'straight'
         document.getElementById('bandArrowCard').classList.toggle('soon', isTurnSoon)
-        document.getElementById('bandNavArrow').textContent = DIRECTION_GLYPHS[payload.nav.dir] || '↑'
+        document.getElementById('bandNavArrow').innerHTML = getTurnArrowSvg(payload.nav.dir)
         const actionEl = document.getElementById('bandNavAction')
         actionEl.textContent = isTurnSoon
           ? `Sắp ${(DIRECTION_LABELS[payload.nav.dir] || 'rẽ').toLowerCase()}!`
@@ -1259,7 +1316,7 @@
       destCoords: null,
       destName: '',
       bandSleeping: false,
-      bandSleepSecondsLeft: 30,
+      bandSleepSecondsLeft: 60,
       lastPayload: null,
       lastHapticKey: '',
       simTimer: null,
@@ -1633,7 +1690,7 @@
         if (state.bandSleeping) {
           wakeBandScreen()
         } else {
-          state.bandSleepSecondsLeft = 30
+          state.bandSleepSecondsLeft = 60
         }
         if (isTurnApproach) {
           const actionText = (DIRECTION_LABELS[payload.nav.dir] || 'rẽ').toLowerCase()
@@ -1682,18 +1739,18 @@
     }
 
     // =========================================================================
-    // 6. 30-Second Smart Screen Sleep Timer (Pure Pitch-Black Screen Off)
+    // 6. 60-Second (1-Minute) Smart Screen Sleep Timer (Pure Pitch-Black Off)
     // =========================================================================
     function wakeBandScreen(reason) {
       state.bandSleeping = false
-      state.bandSleepSecondsLeft = 30
+      state.bandSleepSecondsLeft = 60
       document.getElementById('bandSleepOverlay').classList.remove('sleeping')
-      document.getElementById('sleepCountdownBadge').textContent = 'Sáng: 30s'
+      document.getElementById('sleepCountdownBadge').textContent = 'Sáng: 60s'
       document.getElementById('sleepCountdownBadge').style.color = '#38bdf8'
       if (state.lastPayload) renderBandHud(state.lastPayload)
       if (reason) {
         const toast = document.getElementById('hapticToast')
-        toast.textContent = `✨ ${reason} (đặt lại 30s)`
+        toast.textContent = `✨ ${reason} (giữ sáng 1 phút)`
         clearTimeout(toast._t)
         toast._t = setTimeout(() => { toast.textContent = '' }, 1800)
       }

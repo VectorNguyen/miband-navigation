@@ -89,11 +89,10 @@ Bố cục theo chiều dọc màn hình viên thuốc, chừa vùng an toàn bo
 
 | Vùng màn hình | Khoảng tọa độ Y (dự kiến) | Nội dung hiển thị |
 | :--- | :--- | :--- |
-| **Safe Top** | `0 .. 37` | Đồng hồ số mini `HH:MM` kèm chấm trạng thái kết nối nhỏ (bỏ chữ `Connected`, tránh bo tròn đỉnh `[UNVERIFIED]`) |
-| **Cảnh báo phía trước** | `38 .. 68` | Chỉ xuất hiện khi có camera phạt nguội / biển báo trong 300 m phía trước (nền đỏ/vàng nổi bật). |
-| **Khu vực Chỉ hướng chính (Turn-by-Turn)** | `69 .. 370` | **Nền trắng sáng ngoài trời (`#FFFFFF`)**, không hiển thị bản đồ và không hiển thị tốc độ xe:<br>- **Thẻ mũi tên lớn (`92×92` px):** biểu tượng rẽ trái/rẽ phải/đi thẳng/quay đầu cỡ lớn (đổi màu cam `#EA580C` và tự **rung nhắc** khi còn `<= 100 m` sắp rẽ).<br>- **Hành động & Khoảng cách:** chữ đậm (`Rẽ trái`, `180 m`) + tên đường sắp rẽ vào (tối đa 2 dòng). |
-| **Biển Giới hạn Tốc độ Đường** | `371 .. 453` | Biển báo tròn chuẩn Việt Nam (`68×68` px, nền trắng viền đỏ `#DC2626`, số đen đậm) chỉ hiển thị **tốc độ tối đa của đoạn đường hiện tại (`lim`)**. |
-| **Safe Bottom** | `454 .. 489` | Trống hoàn toàn (chỉ hiện nút `Reconnect` khi mất kết nối `[UNVERIFIED]`). Khi vào chế độ ngủ (sau 30 giây), màn hình tắt đen hoàn toàn (`#000000`) không hiển thị chữ/icon nghỉ. |
+| **Safe Top** | `0 .. 37` | Đồng hồ số mini `HH:MM` kèm chấm trạng thái kết nối nhỏ (không có thanh thông báo nhảy ở đỉnh, tránh bo tròn đỉnh `[UNVERIFIED]`) |
+| **Khu vực Chỉ hướng chính (Turn-by-Turn)** | `38 .. 370` | **Nền trắng sáng ngoài trời (`#FFFFFF`)**, không hiển thị bản đồ và không hiển thị tốc độ xe:<br>- **Thẻ mũi tên lớn (`116×116` – `120×120` px):** mũi tên rẽ trực quan cỡ lớn (đổi màu cam `#EA580C` và tự **rung nhắc** khi còn `<= 100 m` sắp rẽ).<br>- **Hành động & Khoảng cách:** chữ đậm (`Rẽ trái`, `180 m`) + tên đường sắp rẽ vào (tối đa 2 dòng). |
+| **Cụm Biển báo phía dưới (Kiểu VietMap)** | `371 .. 453` | Hàng biển cố định ở đáy (không làm nhảy bố cục):<br>- **Biển giới hạn tốc độ đường (`64×64` px):** nền trắng viền đỏ `#DC2626`, chỉ hiển thị tốc độ tối đa của đoạn đường (`lim`).<br>- **Biểu tượng camera / cảnh báo (`64×64` px):** xuất hiện gọn bên cạnh khi có camera phạt nguội / biển báo trong 300 m phía trước kèm khoảng cách (`240m`). |
+| **Safe Bottom** | `454 .. 489` | Trống hoàn toàn (chỉ hiện nút `Reconnect` khi mất kết nối `[UNVERIFIED]`). Mỗi lần sáng giữ sáng **1 phút (60 giây)** rồi tắt đen hoàn toàn (`#000000`) không hiển thị chữ/icon nghỉ. |
 
 **Cơ chế Auto-Zoom theo tốc độ (thực hiện trên Android trước khi chiếu pixel):**
 - `spd < 30 km/h`: tầm nhìn phía trước `~150 m` (phóng to rõ ngã ba/ngã tư nội đô).

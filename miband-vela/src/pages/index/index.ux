@@ -1,8 +1,8 @@
 <template>
-  <!-- Daylight White Minimalist Turn-by-Turn & Road Speed Limit HUD (192x490) -->
-  <!-- No vector map, no vehicle speed: giant arrow + road name + road speed limit only -->
+  <!-- Daylight White Minimalist Turn-by-Turn & VietMap-Style Bottom Signs HUD (192x490) -->
+  <!-- No map, no vehicle speed, no top jumping alert bar; 1-minute smart wake -->
   <div class="root" onclick="handleUserInteraction">
-    <!-- Top Pill Safe Area (36px): Tiny Digital Clock + Connection Dot [UNVERIFIED] -->
+    <!-- Top Pill Safe Area (38px): Tiny Digital Clock + Connection Dot [UNVERIFIED] -->
     <div class="safe-top">
       <div class="clock-row">
         <div class="conn-dot" style="background-color: {{ dotColor }};"></div>
@@ -10,12 +10,7 @@
       </div>
     </div>
 
-    <!-- Optional Forward Alert Pill (Camera / Prohibition <= 300m) -->
-    <div class="alert-pill" if="{{ hasAlert }}" style="background-color: {{ alertBgColor }};">
-      <text class="alert-text">{{ alertText }}</text>
-    </div>
-
-    <!-- Main Center Turn-by-Turn Hero -->
+    <!-- Main Center Turn-by-Turn Hero (Extra-Large Arrow Card) -->
     <div class="nav-hero" if="{{ hasNavigation }}">
       <div class="arrow-card" style="background-color: {{ arrowCardColor }};">
         <text class="arrow-glyph">{{ navGlyph }}</text>
@@ -34,10 +29,14 @@
       <text class="idle-sub">Chọn tuyến trên điện thoại</text>
     </div>
 
-    <!-- Centered Vietnam Road Speed Limit Sign (Road maxspeed ONLY; no vehicle speed) -->
-    <div class="limit-section" if="{{ hasSpeedLimit }}">
-      <div class="limit-badge">
+    <!-- Bottom Fixed Traffic Sign Area (VietMap-style Speed Limit + Camera/Sign Icon, Zero Jumping) -->
+    <div class="bottom-signs-row">
+      <div class="limit-badge" if="{{ hasSpeedLimit }}">
         <text class="limit-text">{{ speedLimitText }}</text>
+      </div>
+      <div class="alert-sign-badge" if="{{ hasAlert }}" style="border-color: {{ alertBorderColor }};">
+        <text class="alert-sign-icon" style="color: {{ alertBorderColor }};">{{ alertIconText }}</text>
+        <text class="alert-sign-dist" style="background-color: {{ alertBorderColor }};">{{ alertDistText }}</text>
       </div>
     </div>
 
@@ -68,8 +67,9 @@ export default {
     dotColor: '#94A3B8',
     isDisconnected: false,
     hasAlert: false,
-    alertBgColor: '#DC2626',
-    alertText: '',
+    alertBorderColor: '#DC2626',
+    alertIconText: 'CAM',
+    alertDistText: '',
     hasNavigation: false,
     navGlyph: '↑',
     navActionText: '',
@@ -89,9 +89,9 @@ export default {
     }, 15000)
 
     this.haptics = new HapticAlertController()
-    // 30-second smart auto-sleep: releases keepScreenOn so AMOLED turns completely off (pitch black)
+    // 60-second (1-minute) smart auto-sleep: releases keepScreenOn so AMOLED turns completely black
     this.screenPower = new ScreenPowerManager({
-      timeoutMs: 30000,
+      timeoutMs: 60000,
       onWakeRedrawRequested: () => {
         this.clockText = formatClockHHMM(new Date())
       }
@@ -168,24 +168,23 @@ export default {
     this.hasSpeedLimit = parsed.lim > 0
     this.speedLimitText = parsed.lim > 0 ? String(parsed.lim) : ''
 
-    // Optional forward camera / road-sign alert banner (ignore overspeed since vehicle speed is hidden)
+    // Bottom VietMap-style circular camera/sign badge (no jumping top alert bar)
     if (parsed.alert && parsed.alert.type !== 'overspeed') {
-      const banner = protocol.formatAlertBanner(parsed.alert)
-      this.hasAlert = Boolean(banner)
-      if (banner) {
-        this.alertBgColor = banner.isCritical ? '#DC2626' : '#D97706'
-        this.alertText = `${banner.title}${banner.detail ? ' ' + banner.detail : ''}`
-      }
+      const isCam = parsed.alert.type === 'speed_cam' || parsed.alert.type === 'red_light_cam'
+      this.hasAlert = true
+      this.alertBorderColor = isCam ? '#DC2626' : '#D97706'
+      this.alertIconText = isCam ? 'CAM' : '!'
+      this.alertDistText = parsed.alert.dist > 0 ? protocol.formatDistance(parsed.alert.dist) : ''
     } else {
       this.hasAlert = false
-      this.alertText = ''
+      this.alertDistText = ''
     }
 
-    // Turn-by-turn hero
+    // Main Turn-by-Turn hero
     if (parsed.nav && parsed.nav.dir !== 'none') {
       this.hasNavigation = true
       this.navGlyph = protocol.directionGlyph(parsed.nav.dir)
-      const isTurnSoon = parsed.nav.dist > 0 && parsed.nav.dist <= 80 && parsed.nav.dir !== 'straight'
+      const isTurnSoon = parsed.nav.dist > 0 && parsed.nav.dist <= 100 && parsed.nav.dir !== 'straight'
       this.arrowCardColor = isTurnSoon ? '#EA580C' : '#0F766E'
       this.actionTextColor = isTurnSoon ? '#EA580C' : '#0F766E'
       this.navActionText = protocol.directionLabel(parsed.nav.dir)
@@ -247,58 +246,39 @@ export default {
   color: #0F172A;
 }
 
-.alert-pill {
-  width: 156px;
-  padding-top: 5px;
-  padding-bottom: 5px;
-  padding-left: 8px;
-  padding-right: 8px;
-  border-radius: 10px;
-  justify-content: center;
-  align-items: center;
-}
-
-.alert-text {
-  font-size: 11px;
-  font-weight: bold;
-  color: #FFFFFF;
-  lines: 1;
-  text-overflow: ellipsis;
-}
-
 .nav-hero {
-  width: 176px;
+  width: 178px;
   flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding-left: 6px;
-  padding-right: 6px;
+  padding-left: 4px;
+  padding-right: 4px;
 }
 
 .arrow-card {
-  width: 92px;
-  height: 92px;
-  border-radius: 24px;
+  width: 116px;
+  height: 116px;
+  border-radius: 28px;
   justify-content: center;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .arrow-glyph {
-  font-size: 56px;
+  font-size: 74px;
   font-weight: bold;
   color: #FFFFFF;
 }
 
 .nav-action {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: bold;
   margin-bottom: 2px;
 }
 
 .nav-dist {
-  font-size: 34px;
+  font-size: 36px;
   font-weight: bold;
   color: #0F172A;
   margin-bottom: 6px;
@@ -322,9 +302,9 @@ export default {
 }
 
 .idle-badge {
-  width: 72px;
-  height: 72px;
-  border-radius: 36px;
+  width: 82px;
+  height: 82px;
+  border-radius: 41px;
   background-color: #E2E8F0;
   justify-content: center;
   align-items: center;
@@ -332,7 +312,7 @@ export default {
 }
 
 .idle-glyph {
-  font-size: 36px;
+  font-size: 42px;
   font-weight: bold;
   color: #1A73E8;
 }
@@ -350,28 +330,60 @@ export default {
   text-align: center;
 }
 
-.limit-section {
-  width: 192px;
+.bottom-signs-row {
+  width: 164px;
+  height: 76px;
+  flex-direction: row;
   justify-content: center;
   align-items: center;
-  padding-bottom: 10px;
+  padding-bottom: 6px;
 }
 
 .limit-badge {
-  width: 68px;
-  height: 68px;
-  border-radius: 34px;
+  width: 64px;
+  height: 64px;
+  border-radius: 32px;
   border-width: 6px;
   border-color: #DC2626;
   background-color: #FFFFFF;
   justify-content: center;
   align-items: center;
+  margin-left: 4px;
+  margin-right: 4px;
 }
 
 .limit-text {
-  font-size: 28px;
+  font-size: 26px;
   font-weight: bold;
   color: #000000;
+}
+
+.alert-sign-badge {
+  width: 64px;
+  height: 64px;
+  border-radius: 32px;
+  border-width: 5px;
+  background-color: #FFFFFF;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  margin-left: 4px;
+  margin-right: 4px;
+}
+
+.alert-sign-icon {
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.alert-sign-dist {
+  font-size: 10px;
+  font-weight: bold;
+  color: #FFFFFF;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-radius: 6px;
+  margin-top: 2px;
 }
 
 .safe-bottom {

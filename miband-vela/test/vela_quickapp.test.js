@@ -50,7 +50,7 @@ test('protocol parses Ping, full navigation payload, and rejects malformed JSON 
   assert.equal(protocol.parseIncomingMessage('{bad json'), null)
 })
 
-test('ScreenPowerManager holds screen awake for 30s on wrist-raise/tap then sleeps and pauses canvas when hidden (AC-207)', () => {
+test('ScreenPowerManager holds screen awake for 60s (1 min) on wrist-raise/tap then sleeps and pauses redraws when hidden (AC-207)', () => {
   const keepOnLog = []
   let scheduledCallback = null
   let scheduledDelay = null
@@ -58,7 +58,6 @@ test('ScreenPowerManager holds screen awake for 30s on wrist-raise/tap then slee
   let redrawCount = 0
 
   const manager = new ScreenPowerManager({
-    timeoutMs: 30000,
     brightnessAdapter: {
       setKeepScreenOn(enabled) {
         keepOnLog.push(enabled)
@@ -77,26 +76,26 @@ test('ScreenPowerManager holds screen awake for 30s on wrist-raise/tap then slee
     }
   })
 
-  // Before onShow, canvas rendering is paused
+  // Before onShow, rendering is paused
   assert.equal(manager.shouldRenderCanvas(), false)
 
-  // Wrist raise (onShow) -> enables keepScreenOn for 30s & triggers immediate redraw
+  // Wrist raise (onShow) -> enables keepScreenOn for 60s & triggers immediate redraw
   manager.onScreenShow()
   assert.equal(manager.shouldRenderCanvas(), true)
   assert.equal(manager.isKeepScreenOnActive(), true)
-  assert.equal(scheduledDelay, 30000)
+  assert.equal(scheduledDelay, 60000)
   assert.equal(redrawCount, 1)
 
-  // 30 seconds elapse -> automatically releases keepScreenOn so Mi Band sleeps naturally
+  // 60 seconds elapse -> automatically releases keepScreenOn so Mi Band sleeps naturally (pure black)
   scheduledCallback()
   assert.equal(manager.isKeepScreenOnActive(), false)
   assert.deepEqual(keepOnLog, [true, false])
 
-  // User taps screen -> re-enables 30s window
+  // User taps screen -> re-enables 60s window
   manager.onUserTouch()
   assert.equal(manager.isKeepScreenOnActive(), true)
 
-  // System turns off screen (onHide) -> pauses canvas rendering & releases keepScreenOn
+  // System turns off screen (onHide) -> pauses rendering & releases keepScreenOn
   manager.onScreenHide()
   assert.equal(manager.shouldRenderCanvas(), false)
   assert.equal(manager.isKeepScreenOnActive(), false)

@@ -63,7 +63,7 @@ Navigating Vietnamese city streets on a motorbike or car usually forces an awkwa
 - cramped watch screens are hard to glance at while riding in bright outdoor sunlight,
 - and speed cameras, red-light cameras, or road speed limits are easy to miss on unfamiliar streets.
 
-**MiBandNav gives you a full Google Maps-style navigation app on your phone while keeping your wrist ultra-simple and readable in 0.2 seconds: giant turn arrows, street name, wrist vibration near turns, and the current road's speed limit sign on a bright white outdoor screen.** Heavy GPS, routing, and alert filtering run quietly inside a Kotlin Foreground Service so your phone stays cool in your pocket, and the watch screen turns completely off (pure black) after **30 seconds** until you raise your wrist, tap, or approach a turn/camera alert.
+**MiBandNav gives you a full Google Maps-style navigation app on your phone while keeping your wrist ultra-simple and readable in 0.2 seconds: oversized turn arrows, street name, wrist vibration near turns, and bottom road speed-limit & camera sign icons on a bright white outdoor screen.** Heavy GPS, routing, and alert filtering run quietly inside a Kotlin Foreground Service so your phone stays cool in your pocket, and each watch wake lasts **1 minute (60 seconds)** before turning completely off (pure black) until you raise your wrist, tap, or approach a turn/camera alert.
 
 ---
 
@@ -72,11 +72,11 @@ Navigating Vietnamese city streets on a motorbike or car usually forces an awkwa
 | Feature | Details |
 |---|---|
 | **Full-Screen Phone Navigation UI** | Interactive street map (`osmdroid` Day & Dark modes), in-app Vietnam address search (**Nominatim**), long-press pin drop, dual-layer Google Blue **OSRM** routes with turn-by-turn steps, emerald green top turn banner, floating speedometer + Vietnam red-bordered speed limit sign, and an indoor **Demo Ride** mode. |
-| **Daylight White Turn-by-Turn Watch HUD (`192×490`)** | Distraction-free white daylight screen built for direct sunlight: minimalist top digital clock (`HH:MM`), oversized turn arrow card (turns orange + vibrates within **100 m** of a turn), bold distance & 2-line street name, and a centered Vietnam red-bordered **road speed limit** sign (`60`, `50`, `80`...) with no map or vehicle-speed clutter. |
+| **Daylight White Turn-by-Turn Watch HUD (`192×490`)** | Distraction-free white daylight screen built for direct sunlight: minimalist top digital clock (`HH:MM`), extra-large intuitive turn arrow card (turns orange + vibrates within **100 m** of a turn), bold distance & 2-line street name, and a fixed bottom VietMap-style cluster for the **road speed limit** sign (`60`, `50`, `80`...) and forward **camera/warning badge** with zero top-bar jumping. |
 | **Bilingual Google Maps Bridge (Optional)** | Search & navigate directly inside MiBandNav with zero Google Maps dependency — or run Google Maps alongside it (or tap **Share → MiBandNav**) to extract Vietnamese & English turn instructions via `NotificationListenerService`. |
 | **Auto-Cached OSM Roads & `maxspeed`** | Automatically fetches OpenStreetMap street graphs and posted `maxspeed` limits in `0.015° × 0.015°` tiles into a local bbox-indexed SQLite cache (30-day TTL) — no manual map downloads before trips. |
 | **300m Forward Camera & Sign Radar** | Scans local SQLite/GeoJSON speed cameras, red-light cameras, and prohibition signs within **300 m** using a **±35° forward cone** and **±45° lane-bearing filter** (zero oncoming-lane false alarms), paired with distinct wrist vibration patterns and cooldown protection. |
-| **30-Second Smart Auto-Sleep (Pure Black Off)** | Never locks the AMOLED display permanently on. Holds wake for **30 seconds** on wrist-raise (`onShow`), screen tap, or upcoming turns/alerts, then releases `keepScreenOn` so the display turns completely black to save battery. |
+| **1-Minute Smart Auto-Sleep (Pure Black Off)** | Never locks the AMOLED display permanently on. Holds wake for **60 seconds (1 minute)** on wrist-raise (`onShow`), screen tap, or upcoming turns/alerts, then releases `keepScreenOn` so the display turns completely black to save battery. |
 
 ---
 

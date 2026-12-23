@@ -7,14 +7,14 @@
  * - Never lock screen permanently ON during long trips.
  * - Whenever the user raises wrist (`onShow`), taps the screen (`onUserTouch`),
  *   or receives a new critical navigation/camera alert (`onCriticalEvent`),
- *   hold the screen awake for 30 seconds (`SCREEN_TIMEOUT_MS = 30000`).
- * - After 30 seconds of inactivity, release `keepScreenOn` so Mi Band 9 naturally
+ *   hold the screen awake for 60 seconds (`DEFAULT_SCREEN_TIMEOUT_MS = 60000`).
+ * - After 60 seconds (1 minute) of inactivity, release `keepScreenOn` so Mi Band 9 naturally
  *   turns off the screen to save battery like normal watch mode.
- * - While screen is off (`onHide`), pause `<canvas>` redraws (`shouldRenderCanvas() === false`)
- *   and immediately redraw the latest cached frame when the user raises wrist or taps.
+ * - While screen is off (`onHide`), pause redundant UI redraws (`shouldRenderCanvas() === false`)
+ *   and immediately refresh when the user raises wrist or taps.
  */
 
-const DEFAULT_SCREEN_TIMEOUT_MS = 30000
+const DEFAULT_SCREEN_TIMEOUT_MS = 60000
 
 function createDefaultBrightnessAdapter() {
   // [UNVERIFIED] Verify '@system.brightness' setKeepScreenOn signature on Mi Band 9 Global firmware.
