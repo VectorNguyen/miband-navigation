@@ -40,16 +40,23 @@ class OsrmRouteClient(
     }
 
     fun fetchRouteDetails(origin: GeoPoint, destination: GeoPoint): Result<OsrmRouteDetails> {
+        return fetchRouteAlternatives(origin, destination).map { it.first() }
+    }
+
+    fun fetchRouteAlternatives(
+        origin: GeoPoint,
+        destination: GeoPoint
+    ): Result<List<OsrmRouteDetails>> {
         val url = "$baseUrl/route/v1/driving/" +
             "${origin.longitude},${origin.latitude};" +
             "${destination.longitude},${destination.latitude}" +
-            "?overview=full&geometries=polyline6&steps=true"
+            "?overview=full&geometries=polyline6&steps=true&alternatives=true"
 
         return try {
             val raw = httpClient.get(url)
-            val details = parseOsrmRouteDetails(raw)
-            if (details != null && details.points.size >= 2) {
-                Result.success(details)
+            val alternatives = parseOsrmRouteAlternatives(raw)
+            if (alternatives.isNotEmpty()) {
+                Result.success(alternatives)
             } else {
                 Result.failure(IllegalStateException("OSRM returned empty route geometry"))
             }
@@ -63,56 +70,66 @@ class OsrmRouteClient(
     }
 
     internal fun parseOsrmRouteDetails(rawJson: String): OsrmRouteDetails? {
+        return parseOsrmRouteAlternatives(rawJson).firstOrNull()
+    }
+
+    internal fun parseOsrmRouteAlternatives(rawJson: String): List<OsrmRouteDetails> {
         val root = JSONObject(rawJson)
-        if (root.optString("code") != "Ok") return null
-        val routes = root.optJSONArray("routes") ?: return null
-        if (routes.length() == 0) return null
+        if (root.optString("code") != "Ok") return emptyList()
+        val routes = root.optJSONArray("routes") ?: return emptyList()
+        val parsed = ArrayList<OsrmRouteDetails>()
 
-        val routeObj = routes.getJSONObject(0)
-        val encoded = routeObj.optString("geometry", "")
-        if (encoded.isEmpty()) return null
-        val points = decodePolyline(encoded, precision = 1e6)
-        val totalDistance = routeObj.optDouble("distance", 0.0).roundToInt().coerceAtLeast(0)
-        val totalDuration = routeObj.optDouble("duration", 0.0).roundToInt().coerceAtLeast(0)
+        for (rIdx in 0 until minOf(routes.length(), 3)) {
+            val routeObj = routes.optJSONObject(rIdx) ?: continue
+            val encoded = routeObj.optString("geometry", "")
+            if (encoded.isEmpty()) continue
+            val points = decodePolyline(encoded, precision = 1e6)
+            if (points.size < 2) continue
+            val totalDistance = routeObj.optDouble("distance", 0.0).roundToInt().coerceAtLeast(0)
+            val totalDuration = routeObj.optDouble("duration", 0.0).roundToInt().coerceAtLeast(0)
 
-        val steps = ArrayList<OsrmTurnStep>()
-        val legs = routeObj.optJSONArray("legs")
-        if (legs != null) {
-            for (l in 0 until legs.length()) {
-                val stepArr = legs.optJSONObject(l)?.optJSONArray("steps") ?: continue
-                for (s in 0 until stepArr.length()) {
-                    val stepObj = stepArr.optJSONObject(s) ?: continue
-                    val maneuver = stepObj.optJSONObject("maneuver") ?: continue
-                    val locArr = maneuver.optJSONArray("location") ?: continue
-                    if (locArr.length() < 2) continue
+            val steps = ArrayList<OsrmTurnStep>()
+            val legs = routeObj.optJSONArray("legs")
+            if (legs != null) {
+                for (l in 0 until legs.length()) {
+                    val stepArr = legs.optJSONObject(l)?.optJSONArray("steps") ?: continue
+                    for (s in 0 until stepArr.length()) {
+                        val stepObj = stepArr.optJSONObject(s) ?: continue
+                        val maneuver = stepObj.optJSONObject("maneuver") ?: continue
+                        val locArr = maneuver.optJSONArray("location") ?: continue
+                        if (locArr.length() < 2) continue
 
-                    val lon = locArr.optDouble(0, Double.NaN)
-                    val lat = locArr.optDouble(1, Double.NaN)
-                    if (lat.isNaN() || lon.isNaN()) continue
+                        val lon = locArr.optDouble(0, Double.NaN)
+                        val lat = locArr.optDouble(1, Double.NaN)
+                        if (lat.isNaN() || lon.isNaN()) continue
 
-                    val type = maneuver.optString("type", "")
-                    val modifier = maneuver.optString("modifier", "")
-                    val roadName = stepObj.optString("name", "").trim()
-                    val stepDistance = stepObj.optDouble("distance", 0.0).roundToInt().coerceAtLeast(0)
+                        val type = maneuver.optString("type", "")
+                        val modifier = maneuver.optString("modifier", "")
+                        val roadName = stepObj.optString("name", "").trim()
+                        val stepDistance = stepObj.optDouble("distance", 0.0).roundToInt().coerceAtLeast(0)
 
-                    steps.add(
-                        OsrmTurnStep(
-                            direction = mapOsrmManeuver(type, modifier),
-                            roadName = roadName,
-                            distanceMeters = stepDistance,
-                            maneuverLocation = GeoPoint(lat, lon)
+                        steps.add(
+                            OsrmTurnStep(
+                                direction = mapOsrmManeuver(type, modifier),
+                                roadName = roadName,
+                                distanceMeters = stepDistance,
+                                maneuverLocation = GeoPoint(lat, lon)
+                            )
                         )
-                    )
+                    }
                 }
             }
-        }
 
-        return OsrmRouteDetails(
-            points = points,
-            totalDistanceMeters = totalDistance,
-            totalDurationSeconds = totalDuration,
-            steps = steps
-        )
+            parsed.add(
+                OsrmRouteDetails(
+                    points = points,
+                    totalDistanceMeters = totalDistance,
+                    totalDurationSeconds = totalDuration,
+                    steps = steps
+                )
+            )
+        }
+        return parsed
     }
 
     /**

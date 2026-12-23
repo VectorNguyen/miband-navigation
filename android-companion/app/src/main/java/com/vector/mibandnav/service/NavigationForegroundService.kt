@@ -54,12 +54,14 @@ class NavigationForegroundService : Service() {
         const val ACTION_CLEAR_DESTINATION = "com.vector.mibandnav.action.CLEAR_DESTINATION"
         const val ACTION_START_DEMO = "com.vector.mibandnav.action.START_DEMO"
         const val ACTION_STOP_DEMO = "com.vector.mibandnav.action.STOP_DEMO"
+        const val ACTION_SELECT_ROUTE_INDEX = "com.vector.mibandnav.action.SELECT_ROUTE_INDEX"
 
         const val EXTRA_DEST_LAT = "dest_lat"
         const val EXTRA_DEST_LON = "dest_lon"
         const val EXTRA_DEST_NAME = "dest_name"
         const val EXTRA_AUTO_START_NAV = "auto_start_nav"
         const val EXTRA_TRANSPORT_MODE = "transport_mode"
+        const val EXTRA_ROUTE_INDEX = "route_index"
 
         private const val NOTIFICATION_CHANNEL_ID = "mibandnav_navigation_channel"
         private const val NOTIFICATION_ID = 1001
@@ -140,6 +142,27 @@ class NavigationForegroundService : Service() {
                 }
             }
 
+            ACTION_SELECT_ROUTE_INDEX -> {
+                val idx = intent.getIntExtra(EXTRA_ROUTE_INDEX, 0)
+                val snap = ServiceTelemetryStore.snapshot.value
+                val chosen = snap.routeAlternatives.getOrNull(idx)
+                val dest = snap.activeDestination
+                if (chosen != null && dest != null) {
+                    activeSteps = chosen.steps
+                    orchestrator.setActiveRoute(dest, chosen.points)
+                    ServiceTelemetryStore.update {
+                        it.copy(
+                            selectedRouteIndex = idx,
+                            activeRoutePoints = chosen.points,
+                            activeRouteSteps = chosen.steps,
+                            routeTotalDistanceMeters = chosen.totalDistanceMeters,
+                            routeTotalDurationSeconds = chosen.totalDurationSeconds
+                        )
+                    }
+                    ServiceTelemetryStore.appendLog("Đã chuyển sang tuyến ${idx + 1} (${chosen.totalDistanceMeters}m)")
+                }
+            }
+
             ACTION_START_NAVIGATION -> {
                 ServiceTelemetryStore.update { it.copy(isNavigating = true) }
                 ServiceTelemetryStore.appendLog("Bắt đầu chế độ dẫn đường trực tiếp")
@@ -156,6 +179,8 @@ class NavigationForegroundService : Service() {
                         activeDestinationName = "",
                         activeRoutePoints = emptyList(),
                         activeRouteSteps = emptyList(),
+                        routeAlternatives = emptyList(),
+                        selectedRouteIndex = 0,
                         routeTotalDistanceMeters = 0,
                         routeTotalDurationSeconds = 0
                     )
@@ -344,24 +369,27 @@ class NavigationForegroundService : Service() {
         val origin = lastKnownPosition ?: ServiceTelemetryStore.snapshot.value.currentPosition
 
         serviceScope.launch(Dispatchers.IO) {
-            ServiceTelemetryStore.appendLog("Đang tính tuyến OSRM tới $displayTitle...")
-            val result = osrmRouteClient.fetchRouteDetails(origin, destination)
-            result.onSuccess { details ->
-                activeSteps = details.steps
-                orchestrator.setActiveRoute(destination, details.points)
+            ServiceTelemetryStore.appendLog("Đang tính các tuyến OSRM tới $displayTitle...")
+            val result = osrmRouteClient.fetchRouteAlternatives(origin, destination)
+            result.onSuccess { alternatives ->
+                val primary = alternatives.first()
+                activeSteps = primary.steps
+                orchestrator.setActiveRoute(destination, primary.points)
                 ServiceTelemetryStore.update {
                     it.copy(
                         isNavigating = autoStartNavigation || it.isNavigating,
                         activeDestination = destination,
                         activeDestinationName = displayTitle,
-                        activeRoutePoints = details.points,
-                        activeRouteSteps = details.steps,
-                        routeTotalDistanceMeters = details.totalDistanceMeters,
-                        routeTotalDurationSeconds = details.totalDurationSeconds
+                        activeRoutePoints = primary.points,
+                        activeRouteSteps = primary.steps,
+                        routeAlternatives = alternatives,
+                        selectedRouteIndex = 0,
+                        routeTotalDistanceMeters = primary.totalDistanceMeters,
+                        routeTotalDurationSeconds = primary.totalDurationSeconds
                     )
                 }
                 ServiceTelemetryStore.appendLog(
-                    "OSRM sẵn sàng: ${details.totalDistanceMeters}m, ${details.totalDurationSeconds / 60} phút (${details.points.size} điểm)"
+                    "OSRM sẵn sàng (${alternatives.size} tuyến): ${primary.totalDistanceMeters}m, ${primary.totalDurationSeconds / 60} phút"
                 )
             }.onFailure { err ->
                 ServiceTelemetryStore.appendLog("OSRM lỗi: ${err.message}")

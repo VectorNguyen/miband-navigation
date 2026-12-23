@@ -98,15 +98,29 @@ class HapticAlertController {
       return null
     }
 
-    // Upcoming turn haptic (<= 80m, fires once per maneuver signature)
+    // Upcoming turn haptic (<= 100m, fires once per maneuver signature)
+    // Distinct directional vibration patterns so rider can tell Left vs Right without looking:
+    // - Left turns  : 1 long pulse
+    // - Right turns : 2 short pulses
+    // - U-turn/Rbt  : 3 short pulses
+    // - Arrival     : 1 long + 1 short pulse
     if (payload.nav && payload.nav.dir !== 'none' && payload.nav.dir !== 'straight') {
       const signature = `${payload.nav.dir}|${payload.nav.road}`
-      if (payload.nav.dist > 0 && payload.nav.dist <= 80 && signature !== this.lastTurnSignature) {
+      if (payload.nav.dist > 0 && payload.nav.dist <= 100 && signature !== this.lastTurnSignature) {
         this.lastTurnSignature = signature
-        this.triggerPattern(['short'])
+        const dir = payload.nav.dir
+        if (dir === 'right' || dir === 'slight_right' || dir === 'sharp_right') {
+          this.triggerPattern(['short', 'short'])
+        } else if (dir === 'uturn' || dir === 'roundabout') {
+          this.triggerPattern(['short', 'short', 'short'])
+        } else if (dir === 'arrive') {
+          this.triggerPattern(['long', 'short'])
+        } else {
+          this.triggerPattern(['long'])
+        }
         return 'upcoming_turn'
       }
-      if (payload.nav.dist > 120 && signature === this.lastTurnSignature) {
+      if (payload.nav.dist > 140 && signature === this.lastTurnSignature) {
         this.lastTurnSignature = null
       }
     }

@@ -138,14 +138,14 @@ test('HapticAlertController distinguishes camera, overspeed, sign, and turn patt
   assert.equal(overAction, 'overspeed_warning')
   assert.equal(buzzes.length, 3)
 
-  // Upcoming turn <= 80m -> 1 pulse once per maneuver
+  // Upcoming left turn <= 100m -> 1 long pulse once per maneuver
   buzzes.length = 0
   const turnAction = haptics.evaluatePayload(
     { isPing: false, spd: 30, lim: 50, alert: null, nav: { dir: 'left', dist: 70, road: 'Le Loi' } },
     25000
   )
   assert.equal(turnAction, 'upcoming_turn')
-  assert.equal(buzzes.length, 1)
+  assert.deepEqual(buzzes, ['long'])
   assert.equal(
     haptics.evaluatePayload(
       { isPing: false, spd: 30, lim: 50, alert: null, nav: { dir: 'left', dist: 50, road: 'Le Loi' } },
@@ -153,6 +153,27 @@ test('HapticAlertController distinguishes camera, overspeed, sign, and turn patt
     ),
     null
   )
+
+  // Upcoming right turn -> 2 short pulses; U-turn -> 3 short pulses
+  buzzes.length = 0
+  assert.equal(
+    haptics.evaluatePayload(
+      { isPing: false, spd: 30, lim: 50, alert: null, nav: { dir: 'right', dist: 85, road: 'Nguyen Hue' } },
+      30000
+    ),
+    'upcoming_turn'
+  )
+  assert.deepEqual(buzzes, ['short', 'short'])
+
+  buzzes.length = 0
+  assert.equal(
+    haptics.evaluatePayload(
+      { isPing: false, spd: 20, lim: 50, alert: null, nav: { dir: 'uturn', dist: 60, road: 'Ham Nghi' } },
+      35000
+    ),
+    'upcoming_turn'
+  )
+  assert.deepEqual(buzzes, ['short', 'short', 'short'])
 })
 
 test('InterconnectClient transitions Waiting -> Connected -> Disconnected and schedules reconnect (AC-105, AC-106)', () => {

@@ -2,9 +2,11 @@ package com.vector.mibandnav
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,8 +15,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.vector.mibandnav.alerts.AlertDatabase
+import com.vector.mibandnav.data.AppPreferencesStore
+import com.vector.mibandnav.data.AppUserSettings
+import com.vector.mibandnav.data.ParkedSpot
+import com.vector.mibandnav.data.TripRecord
 import com.vector.mibandnav.location.GeoPoint
 import com.vector.mibandnav.map.DefaultHttpClient
 import com.vector.mibandnav.map.PlaceSearchResult
@@ -23,23 +31,39 @@ import com.vector.mibandnav.map.VietnamPlaceSearchClient
 import com.vector.mibandnav.notifications.ActiveNavigationStore
 import com.vector.mibandnav.service.NavigationForegroundService
 import com.vector.mibandnav.service.ServiceTelemetryStore
+import com.vector.mibandnav.ui.BackgroundHealthStatus
 import com.vector.mibandnav.ui.CompanionDashboardScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.osmdroid.config.Configuration
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
- * Main entry Activity for MiBandNav on Samsung Galaxy S23.
- * Hosts the full-screen Google Maps-style navigation interface, Vietnam address search,
- * Google Maps Share Intent reception (AC-302), GeoJSON alert import (AC-402), and Foreground Service.
+ * Main entry Activity for MiBandNav on Android.
+ * Hosts the 4-tab navigation interface (Map · Saved · Trips · Settings & Diagnostics),
+ * multi-route OSRM selection, persistent user preferences, Parked Car memory,
+ * Google Maps Share Intent reception, and real Android permission/battery health checks.
  */
 class MainActivity : ComponentActivity() {
 
+    private lateinit var preferencesStore: AppPreferencesStore
     private val placeSearchClient = VietnamPlaceSearchClient()
+
+    private var userSettingsState by mutableStateOf(AppUserSettings())
     private var searchResultsState by mutableStateOf<List<PlaceSearchResult>>(emptyList())
     private var isSearchingState by mutableStateOf(false)
+    private var healthStatusState by mutableStateOf(
+        BackgroundHealthStatus(
+            hasFineLocation = false,
+            hasNotificationAccess = false,
+            isBatteryUnrestricted = false,
+            isServiceRunning = false
+        )
+    )
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -50,6 +74,7 @@ class MainActivity : ComponentActivity() {
         } else {
             ServiceTelemetryStore.appendLog("Còn thiếu quyền: ${denied.joinToString()}")
         }
+        refreshBackgroundHealthStatus()
     }
 
     private val geoJsonPickerLauncher = registerForActivityResult(
@@ -62,21 +87,39 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        preferencesStore = AppPreferencesStore(this)
+        userSettingsState = preferencesStore.load()
         configureOsmDroidCache()
         preloadAlertCount()
         requestRequiredPermissions()
+        refreshBackgroundHealthStatus()
         handleIncomingNavigationIntent(intent)
 
         setContent {
             val telemetry by ServiceTelemetryStore.snapshot.collectAsState()
+            val liveHealth = healthStatusState.copy(isServiceRunning = telemetry.serviceRunning)
+
             CompanionDashboardScreen(
                 telemetry = telemetry,
+                userSettings = userSettingsState,
+                healthStatus = liveHealth,
                 searchResults = searchResultsState,
                 isSearching = isSearchingState,
+                onUpdateSettings = { updated ->
+                    userSettingsState = updated
+                    preferencesStore.save(updated)
+                },
                 onSearchQuerySubmitted = { query -> performVietnamPlaceSearch(query) },
                 onClearSearchResults = { searchResultsState = emptyList() },
                 onSelectDestination = { destination, name ->
                     selectDestinationOnService(destination, name, autoStartNavigation = false)
+                },
+                onSelectRouteAlternative = { routeIndex ->
+                    val intent = Intent(this, NavigationForegroundService::class.java).apply {
+                        action = NavigationForegroundService.ACTION_SELECT_ROUTE_INDEX
+                        putExtra(NavigationForegroundService.EXTRA_ROUTE_INDEX, routeIndex)
+                    }
+                    startService(intent)
                 },
                 onStartNavigation = {
                     ensureServiceStarted()
@@ -101,6 +144,12 @@ class MainActivity : ComponentActivity() {
                     }
                     startService(stopDemoIntent)
                 },
+                onSaveParkedSpotNow = { label -> saveParkedSpot(label) },
+                onClearParkedSpot = {
+                    val updated = userSettingsState.copy(parkedSpot = null)
+                    userSettingsState = updated
+                    preferencesStore.save(updated)
+                },
                 onSelectTransportMode = { mode ->
                     ServiceTelemetryStore.update { it.copy(transportMode = mode) }
                     ServiceTelemetryStore.appendLog("Chọn chế độ truyền: ${mode.label}")
@@ -121,7 +170,10 @@ class MainActivity : ComponentActivity() {
                     }
                     startService(pingIntent)
                 },
-                onClearRoute = {
+                onClearRoute = { recordTripAndPark ->
+                    if (recordTripAndPark) {
+                        recordCompletedTripAndPark()
+                    }
                     val clearIntent = Intent(this, NavigationForegroundService::class.java).apply {
                         action = NavigationForegroundService.ACTION_CLEAR_DESTINATION
                     }
@@ -130,8 +182,14 @@ class MainActivity : ComponentActivity() {
                 onImportGeoJsonClicked = {
                     geoJsonPickerLauncher.launch(arrayOf("application/json", "application/geo+json", "*/*"))
                 },
+                onRequestLocationPermission = {
+                    requestRequiredPermissions()
+                },
                 onOpenNotificationAccessSettings = {
                     startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                },
+                onOpenBatteryOptimizationSettings = {
+                    openBatteryOptimizationSettings()
                 },
                 onToggleAsciiFallback = { enabled ->
                     ActiveNavigationStore.asciiRoadNameFallback = enabled
@@ -141,10 +199,75 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        refreshBackgroundHealthStatus()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIncomingNavigationIntent(intent)
+    }
+
+    private fun refreshBackgroundHealthStatus() {
+        val hasFine = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val hasNotif = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
+        val powerManager = getSystemService(PowerManager::class.java)
+        val batteryOk = powerManager?.isIgnoringBatteryOptimizations(packageName) == true
+        healthStatusState = BackgroundHealthStatus(
+            hasFineLocation = hasFine,
+            hasNotificationAccess = hasNotif,
+            isBatteryUnrestricted = batteryOk,
+            isServiceRunning = ServiceTelemetryStore.snapshot.value.serviceRunning
+        )
+    }
+
+    private fun openBatteryOptimizationSettings() {
+        val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        runCatching { startActivity(intent) }.onFailure {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        }
+    }
+
+    private fun saveParkedSpot(label: String) {
+        val snap = ServiceTelemetryStore.snapshot.value
+        val timeText = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val updated = userSettingsState.copy(
+            parkedSpot = ParkedSpot(
+                label = label.ifBlank { "Vị trí hiện tại" },
+                location = snap.currentPosition,
+                savedAtText = timeText
+            )
+        )
+        userSettingsState = updated
+        preferencesStore.save(updated)
+        ServiceTelemetryStore.appendLog("Đã nhớ chỗ đỗ xe: $label ($timeText)")
+    }
+
+    private fun recordCompletedTripAndPark() {
+        val snap = ServiceTelemetryStore.snapshot.value
+        val dest = snap.activeDestination ?: return
+        val destName = snap.activeDestinationName.ifBlank { "Điểm đến" }
+        val timeText = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val newTrip = TripRecord(
+            id = "trip_${System.currentTimeMillis()}",
+            destinationName = destName,
+            destination = dest,
+            distanceMeters = snap.routeTotalDistanceMeters.coerceAtLeast(100),
+            durationSeconds = snap.routeTotalDurationSeconds.coerceAtLeast(60),
+            vehicleMode = userSettingsState.vehicleMode,
+            dateLabel = "Hôm nay • $timeText"
+        )
+        val updated = userSettingsState.copy(
+            parkedSpot = ParkedSpot(destName, snap.currentPosition, timeText),
+            trips = (listOf(newTrip) + userSettingsState.trips).take(20)
+        )
+        userSettingsState = updated
+        preferencesStore.save(updated)
     }
 
     private fun configureOsmDroidCache() {

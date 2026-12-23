@@ -2,6 +2,7 @@ package com.vector.mibandnav.service
 
 import com.vector.mibandnav.alerts.TrafficAlertRecord
 import com.vector.mibandnav.location.GeoPoint
+import com.vector.mibandnav.map.OsrmRouteDetails
 import com.vector.mibandnav.map.OsrmTurnStep
 import com.vector.mibandnav.protocol.NavigationPayload
 import com.vector.mibandnav.transport.WearConnectionState
@@ -33,6 +34,8 @@ data class CompanionTelemetrySnapshot(
     val activeDestinationName: String = "",
     val activeRoutePoints: List<GeoPoint> = emptyList(),
     val activeRouteSteps: List<OsrmTurnStep> = emptyList(),
+    val routeAlternatives: List<OsrmRouteDetails> = emptyList(),
+    val selectedRouteIndex: Int = 0,
     val routeTotalDistanceMeters: Int = 0,
     val routeTotalDurationSeconds: Int = 0,
     val visibleAlerts: List<TrafficAlertRecord> = emptyList(),
