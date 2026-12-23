@@ -89,10 +89,11 @@ Bố cục theo chiều dọc màn hình viên thuốc, chừa vùng an toàn bo
 
 | Vùng màn hình | Khoảng tọa độ Y (dự kiến) | Nội dung hiển thị |
 | :--- | :--- | :--- |
-| **Safe Top** | `0 .. 35` | Đồng hồ số mini `HH:MM` kèm chấm trạng thái kết nối nhỏ (bỏ chữ `Connected` để tối giản, tránh bo tròn đỉnh `[UNVERIFIED]`) |
-| **Thanh chỉ hướng gọn** | `36 .. 85` | Chỉ xuất hiện khi đang dẫn đường: mũi tên rẽ + khoảng cách (`180m`) + tên đường rút gọn 1 dòng. Khi chỉ xem bản đồ nền sẽ ẩn hoàn toàn để mở rộng diện tích map. |
-| **Khung Bản đồ Vector (`<canvas>`)** | `86 .. 453` | Kích thước vẽ `192 × 368` px, **nền trắng sáng ngoài trời (Daylight White `#F1F3F4` / `#FFFFFF`)**, chế độ **Heading-Up**:<br>- **Đường phố (`roads`):** thân trắng `#FFFFFF` có viền xám `#CBD5E1` sắc nét giống Google Maps ban ngày.<br>- **Tuyến đường đang đi (`route`):** viền `#174EA6` (`8 px`) + lõi xanh dương Google Maps `#1A73E8` (`5 px`).<br>- **Biểu tượng vị trí xe:** Đĩa tròn trắng có viền xanh và mũi tên chỉ hướng tại `(x = 96, y = 240)` để tối ưu tầm nhìn xa phía trước.<br>- **Góc dưới bản đồ:** Hộp tốc độ gọn bên trái (đổi đỏ khi quá tốc độ) và biển tròn giới hạn tốc độ viền đỏ VN (`lim`) bên phải.<br>- **Cảnh báo nổi (Phase 4):** Huy hiệu cảnh báo camera/biển báo xuất hiện ở mép trên khung map. |
-| **Safe Bottom** | `454 .. 489` | Trống tối giản (chỉ hiện nút `Reconnect` khi mất kết nối, tránh bo tròn đáy màn hình `[UNVERIFIED]`) |
+| **Safe Top** | `0 .. 37` | Đồng hồ số mini `HH:MM` kèm chấm trạng thái kết nối nhỏ (bỏ chữ `Connected`, tránh bo tròn đỉnh `[UNVERIFIED]`) |
+| **Cảnh báo phía trước** | `38 .. 68` | Chỉ xuất hiện khi có camera phạt nguội / biển báo trong 300 m phía trước (nền đỏ/vàng nổi bật). |
+| **Khu vực Chỉ hướng chính (Turn-by-Turn)** | `69 .. 370` | **Nền trắng sáng ngoài trời (`#FFFFFF`)**, không hiển thị bản đồ và không hiển thị tốc độ xe:<br>- **Thẻ mũi tên lớn (`92×92` px):** biểu tượng rẽ trái/rẽ phải/đi thẳng/quay đầu cỡ lớn (đổi màu cam `#EA580C` và tự **rung nhắc** khi còn `<= 100 m` sắp rẽ).<br>- **Hành động & Khoảng cách:** chữ đậm (`Rẽ trái`, `180 m`) + tên đường sắp rẽ vào (tối đa 2 dòng). |
+| **Biển Giới hạn Tốc độ Đường** | `371 .. 453` | Biển báo tròn chuẩn Việt Nam (`68×68` px, nền trắng viền đỏ `#DC2626`, số đen đậm) chỉ hiển thị **tốc độ tối đa của đoạn đường hiện tại (`lim`)**. |
+| **Safe Bottom** | `454 .. 489` | Trống hoàn toàn (chỉ hiện nút `Reconnect` khi mất kết nối `[UNVERIFIED]`). Khi vào chế độ ngủ (sau 30 giây), màn hình tắt đen hoàn toàn (`#000000`) không hiển thị chữ/icon nghỉ. |
 
 **Cơ chế Auto-Zoom theo tốc độ (thực hiện trên Android trước khi chiếu pixel):**
 - `spd < 30 km/h`: tầm nhìn phía trước `~150 m` (phóng to rõ ngã ba/ngã tư nội đô).

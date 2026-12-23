@@ -532,11 +532,12 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: space-between;
       user-select: none;
     }
     .band-safe-top {
       width: 192px;
-      height: 36px;
+      height: 38px;
       background: #ffffff;
       display: flex;
       align-items: flex-end;
@@ -555,120 +556,173 @@
       background: #16a34a;
       margin-bottom: 4px;
     }
-    .band-nav-strip {
-      width: 158px;
-      height: 44px;
-      background: #0f766e;
-      border-radius: 12px;
-      padding: 0 8px;
-      margin-bottom: 4px;
-      display: none;
-      align-items: center;
-      gap: 6px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
-    }
-    .band-nav-strip.active { display: flex; }
-    .band-nav-arrow {
-      width: 24px;
-      font-size: 20px;
-      font-weight: 800;
+    .band-alert-pill {
+      width: 156px;
+      padding: 5px 8px;
+      border-radius: 10px;
+      background: #dc2626;
       color: #ffffff;
-      text-align: center;
-    }
-    .band-nav-dist { font-size: 14px; font-weight: 800; color: #ffffff; line-height: 1.05; }
-    .band-nav-road {
       font-size: 10.5px;
-      color: #e2e8f0;
+      font-weight: 800;
+      text-align: center;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 108px;
+      display: none;
+      margin-top: 4px;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.25);
     }
-    .band-map-wrap {
-      width: 192px;
+    .band-alert-pill.active { display: block; }
+    .band-alert-pill.amber {
+      background: #d97706;
+      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.25);
+    }
+
+    /* Main Turn-by-Turn Hero */
+    .band-nav-hero {
+      width: 176px;
       flex: 1;
-      position: relative;
-      background: #f1f3f4;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 4px 6px;
+    }
+    .band-nav-hero.active { display: flex; }
+    .band-arrow-card {
+      width: 90px;
+      height: 90px;
+      border-radius: 24px;
+      background: #0f766e;
+      display: grid;
+      place-items: center;
+      margin-bottom: 10px;
+      box-shadow: 0 8px 18px rgba(15, 118, 110, 0.28);
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+    .band-arrow-card.soon {
+      background: #ea580c;
+      box-shadow: 0 8px 20px rgba(234, 88, 12, 0.36);
+      transform: scale(1.04);
+    }
+    .band-arrow-glyph {
+      font-size: 54px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1;
+    }
+    .band-nav-action {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f766e;
+      letter-spacing: 0.2px;
+      margin-bottom: 2px;
+    }
+    .band-nav-action.soon { color: #ea580c; }
+    .band-nav-dist {
+      font-size: 33px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.05;
+      margin-bottom: 6px;
+      letter-spacing: -0.6px;
+    }
+    .band-nav-road {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #334155;
+      line-height: 1.25;
+      max-width: 164px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    #bandCanvas {
-      width: 192px;
-      height: 100%;
-      display: block;
-      background: #f1f3f4;
-    }
-    .band-speed-pill {
-      position: absolute;
-      left: 14px;
-      bottom: 16px;
-      background: rgba(255, 255, 255, 0.96);
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 3px 7px;
+
+    /* Clean Idle State */
+    .band-idle-hero {
+      width: 176px;
+      flex: 1;
       display: flex;
-      align-items: baseline;
-      gap: 2px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px 10px;
+      gap: 6px;
     }
-    .band-speed-pill.over {
-      background: #dc2626;
-      border-color: #ffffff;
-    }
-    .band-speed-val { font-size: 19px; font-weight: 800; line-height: 1; color: #0f172a; }
-    .band-speed-pill.over .band-speed-val { color: #ffffff; }
-    .band-speed-unit { font-size: 8.5px; font-weight: 600; color: #64748b; }
-    .band-speed-pill.over .band-speed-unit { color: #fee2e2; }
-    .band-limit-circle {
-      position: absolute;
-      right: 14px;
-      bottom: 14px;
-      width: 42px;
-      height: 42px;
+    .band-idle-hero.hidden { display: none; }
+    .band-idle-badge {
+      width: 72px;
+      height: 72px;
       border-radius: 50%;
-      border: 4px solid #dc2626;
+      background: #e2e8f0;
+      color: #1a73e8;
+      font-size: 34px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      margin-bottom: 4px;
+    }
+    .band-idle-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .band-idle-sub {
+      font-size: 11.5px;
+      color: #64748b;
+      line-height: 1.35;
+    }
+
+    /* Centered Vietnam Road Speed Limit Sign (Road limit ONLY, no vehicle speed) */
+    .band-limit-section {
+      width: 192px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: 8px;
+      min-height: 78px;
+    }
+    .band-limit-circle {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 6px solid #dc2626;
       background: #ffffff;
       color: #000000;
       font-weight: 800;
-      font-size: 16px;
+      font-size: 27px;
       display: none;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
     }
     .band-limit-circle.visible { display: flex; }
     .band-safe-bottom {
       width: 192px;
       height: 36px;
-      background: #f1f3f4;
+      background: #ffffff;
       display: flex;
       align-items: flex-start;
       justify-content: center;
-      padding-top: 5px;
+      padding-top: 4px;
       font-size: 10px;
       font-weight: 600;
       color: #64748b;
     }
 
-    /* Band 30s Auto-Sleep Screen Off Layer */
+    /* 30s Auto-Sleep: Pure Pitch-Black AMOLED Off Screen (ZERO text/icons) */
     .band-sleep-overlay {
       position: absolute;
       inset: 0;
       background: #000000;
       z-index: 20;
       display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 18px;
-      gap: 10px;
     }
-    .band-sleep-overlay.sleeping { display: flex; }
-    .band-sleep-hint {
-      font-size: 11px;
-      color: #475569;
-      line-height: 1.45;
-    }
+    .band-sleep-overlay.sleeping { display: block; }
 
     .band-controls {
       margin-top: 12px;
@@ -765,7 +819,7 @@
       <img src="logo.png" alt="MiBandNav Logo" />
       <div>
         <div class="brand-title">MiBandNav — Live Demo</div>
-        <div class="brand-sub">Bản đồ trực tiếp trên điện thoại ⇄ Bản đồ vector trên đồng hồ (192×490)</div>
+        <div class="brand-sub">Bản đồ trực tiếp trên điện thoại ⇄ Chỉ hướng &amp; Giới hạn tốc độ trên đồng hồ (192×490)</div>
       </div>
     </div>
     <div class="topbar-actions">
@@ -798,7 +852,7 @@
           <div class="pocket-badge">Chế độ chạy nền đang hoạt động</div>
           <div style="font-size:18px;font-weight:700;">Màn hình điện thoại đã tắt</div>
           <div style="font-size:13px;color:#94a3b8;max-width:260px;line-height:1.5;">
-            Bản đồ trên điện thoại tạm dừng vẽ để chống nóng máy. Đồng hồ vẫn nhận bản đồ vector &lt; 1.5 KB mỗi giây!
+            Bản đồ trên điện thoại tạm dừng vẽ để chống nóng máy. Đồng hồ vẫn nhận chỉ hướng rẽ, giới hạn tốc độ &amp; rung khi sắp rẽ!
           </div>
           <button id="wakePhoneBtn" class="btn btn-primary" style="margin-top:8px;">Bật lại màn hình điện thoại</button>
         </div>
@@ -913,41 +967,43 @@
 
       <div class="band-strap-top"></div>
       <div class="band-bezel" id="bandBezel">
-        <div class="band-screen" id="bandScreen" title="Chạm màn hình để đánh thức & đặt lại bộ đếm 30 giây">
-          <!-- Safe Top 36px: Tiny minimalist clock (replaces "Connected" text) -->
+        <div class="band-screen" id="bandScreen" title="Chạm mặt đồng hồ để đánh thức & đặt lại 30 giây">
+          <!-- Safe Top 38px: Tiny digital clock + green connection dot -->
           <div class="band-safe-top">
             <span class="band-conn-dot" id="bandConnDot"></span>
             <span id="bandClockText">08:58</span>
           </div>
 
-          <!-- Compact Turn Strip (shown only while navigating) -->
-          <div class="band-nav-strip" id="bandNavBox">
-            <div class="band-nav-arrow" id="bandNavArrow">→</div>
-            <div>
-              <div class="band-nav-dist" id="bandNavDist">180m</div>
-              <div class="band-nav-road" id="bandNavRoad">Le Loi</div>
+          <!-- Optional Forward Alert Pill (Camera / Sign <= 300m) -->
+          <div class="band-alert-pill" id="bandAlertPill">CAM TOC DO 60 • 240m</div>
+
+          <!-- Active Turn-by-Turn Hero (NO map, NO vehicle speed) -->
+          <div class="band-nav-hero" id="bandNavHero">
+            <div class="band-arrow-card" id="bandArrowCard">
+              <div class="band-arrow-glyph" id="bandNavArrow">←</div>
             </div>
+            <div class="band-nav-action" id="bandNavAction">Rẽ trái</div>
+            <div class="band-nav-dist" id="bandNavDist">180 m</div>
+            <div class="band-nav-road" id="bandNavRoad">Đường Lê Lợi</div>
           </div>
 
-          <!-- Expanded Daylight White Vector Map (192x368) + Floating Speed & Limit Sign -->
-          <div class="band-map-wrap">
-            <canvas id="bandCanvas" width="192" height="368"></canvas>
-            <div class="band-speed-pill" id="bandSpeedPill">
-              <span class="band-speed-val" id="bandSpeedVal">0</span>
-              <span class="band-speed-unit">km/h</span>
-            </div>
+          <!-- Clean Idle State -->
+          <div class="band-idle-hero" id="bandIdleHero">
+            <div class="band-idle-badge">↑</div>
+            <div class="band-idle-title">Sẵn sàng</div>
+            <div class="band-idle-sub">Chọn điểm đến trên điện thoại để bắt đầu chỉ hướng</div>
+          </div>
+
+          <!-- Centered Vietnam Road Speed Limit Sign (Road limit ONLY) -->
+          <div class="band-limit-section">
             <div class="band-limit-circle visible" id="bandLimitCircle">60</div>
           </div>
 
           <!-- Safe Bottom 36px -->
           <div class="band-safe-bottom" id="bandFooterText"></div>
 
-          <!-- 30s Auto-Sleep AMOLED Black Overlay -->
-          <div class="band-sleep-overlay" id="bandSleepOverlay">
-            <div style="font-size:26px;opacity:0.45;">🌙</div>
-            <div style="font-size:12px;font-weight:700;color:#64748b;">Màn hình nghỉ (30s)</div>
-            <div class="band-sleep-hint">Đưa cổ tay lên hoặc chạm màn hình để sáng ngay</div>
-          </div>
+          <!-- 30s Auto-Sleep: Pure Pitch-Black Off Screen (no text/icons) -->
+          <div class="band-sleep-overlay" id="bandSleepOverlay"></div>
         </div>
       </div>
       <div class="band-strap-bottom"></div>
@@ -956,7 +1012,7 @@
 
       <div class="band-controls">
         <button id="wristRaiseBtn" class="btn btn-ghost">🖐️ Đưa cổ tay lên</button>
-        <button id="forceSleepBtn" class="btn btn-ghost">🌙 Test ngủ 30s</button>
+        <button id="forceSleepBtn" class="btn btn-ghost">🌙 Test tắt màn</button>
       </div>
     </section>
 
@@ -973,12 +1029,12 @@
             <div class="metric-value" id="metricBytes" style="color:#4ade80;">0 / 1536 B</div>
           </div>
           <div class="metric-box">
-            <div class="metric-label">Tầm nhìn Auto-Zoom</div>
-            <div class="metric-value" id="metricZoom" style="color:#60a5fa;">150 m</div>
+            <div class="metric-label">Hướng rẽ tiếp theo</div>
+            <div class="metric-value" id="metricTurn" style="color:#60a5fa;">Chờ tuyến</div>
           </div>
           <div class="metric-box">
-            <div class="metric-label">Góc hướng xe</div>
-            <div class="metric-value" id="metricHeading">90°</div>
+            <div class="metric-label">Giới hạn đường</div>
+            <div class="metric-value" id="metricLimit">60 km/h</div>
           </div>
           <div class="metric-box">
             <div class="metric-label">Cảnh báo 300m phía trước</div>
@@ -989,15 +1045,15 @@
         <div>
           <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Cách thử nhanh trong 30 giây:</div>
           <ul class="guide-list">
-            <li>Bấm <strong>▶ Chạy thử Demo (Quận 1)</strong> để xem xe chạy qua <strong>Camera phạt nguội 60 km/h</strong> trên Võ Văn Kiệt → rẽ Lê Lợi → Nguyễn Huệ đồng bộ trực tiếp giữa điện thoại và đồng hồ.</li>
-            <li>Hoặc <strong>gõ bất kỳ địa điểm nào ở Việt Nam</strong> vào ô tìm kiếm (VD: <em>Nhà thờ Đức Bà</em>, <em>Bitexco</em>) hoặc <strong>chạm trực tiếp lên bản đồ</strong> → app tự tính tuyến xanh dương và bấm <strong>Bắt đầu</strong> để chạy mô phỏng chính tuyến đó.</li>
-            <li>Thử bấm <strong>📱 Tắt màn điện thoại (Bỏ túi)</strong> để thấy đồng hồ vẫn tiếp tục dẫn đường, và bấm <strong>🌙 Test ngủ 30s</strong> rồi chạm vào mặt đồng hồ để thử tính năng tự tắt/mở màn hình tiết kiệm pin.</li>
+            <li>Bấm <strong>▶ Chạy thử Demo (Quận 1)</strong> để xem đồng hồ hiển thị <strong>mũi tên rẽ lớn + tên đường + biển giới hạn tốc độ của đường</strong> và tự <strong>rung khi gần đến ngã rẽ</strong> hoặc gặp camera phạt nguội.</li>
+            <li>Hoặc <strong>gõ bất kỳ địa điểm nào ở Việt Nam</strong> vào ô tìm kiếm (VD: <em>Nhà thờ Đức Bà</em>, <em>Bitexco</em>) hoặc <strong>chạm trực tiếp lên bản đồ điện thoại</strong> để tạo tuyến dẫn đường thật.</li>
+            <li>Thử bấm <strong>🌙 Test tắt màn</strong> để thấy màn hình đồng hồ tắt đen hoàn toàn (tiết kiệm pin tối đa), sau đó <strong>chạm mặt đồng hồ</strong> hoặc đợi tới gần ngã rẽ đồng hồ sẽ tự rung và bật sáng lại.</li>
           </ul>
         </div>
 
         <div>
           <div style="font-size:12px;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;">
-            <span>Gói JSON thực tế gửi qua BLE (Không gửi ảnh)</span>
+            <span>Gói JSON siêu nhẹ gửi qua BLE (Chỉ hướng + Giới hạn)</span>
             <span style="color:#4ade80;font-family:'JetBrains Mono',monospace;font-size:11px;">Protocol v1</span>
           </div>
           <pre class="json-preview" id="jsonPreview">{ "status": "Ready" }</pre>
@@ -1078,6 +1134,13 @@
       sharp_left: '↰', sharp_right: '↱', uturn: '↺', roundabout: '◎', arrive: '★', none: '•'
     }
 
+    const DIRECTION_LABELS = {
+      straight: 'Đi thẳng', left: 'Rẽ trái', right: 'Rẽ phải',
+      slight_left: 'Chếch trái', slight_right: 'Chếch phải',
+      sharp_left: 'Rẽ gắt trái', sharp_right: 'Rẽ gắt phải',
+      uturn: 'Quay đầu', roundabout: 'Vòng xuyến', arrive: 'Sắp đến nơi', none: 'Sẵn sàng'
+    }
+
     const ALERT_LABELS = {
       speed_cam: 'CAM TOC DO', red_light_cam: 'CAM DEN DO', overspeed: 'QUA TOC DO',
       no_left: 'CAM RE TRAI', no_right: 'CAM RE PHAI', no_uturn: 'CAM QUAY DAU',
@@ -1085,14 +1148,8 @@
     }
 
     // =========================================================================
-    // 2. GeoMath & Heading-Up Vector Projector
+    // 2. GeoMath & Forward 300m Traffic Alert Scanner
     // =========================================================================
-    const METERS_PER_DEG_LAT = 111320
-    const CANVAS_W = 192
-    const CANVAS_H = 368
-    const VEHICLE_X = 96
-    const VEHICLE_Y = 240
-
     function haversineMeters(lat1, lon1, lat2, lon2) {
       const toRad = (d) => d * Math.PI / 180
       const dLat = toRad(lat2 - lat1)
@@ -1112,60 +1169,6 @@
     function angleDiff(a, b) {
       const d = Math.abs(((a % 360) + 360) % 360 - ((b % 360) + 360) % 360)
       return d > 180 ? 360 - d : d
-    }
-
-    function lookaheadForSpeed(spd) {
-      if (spd < 30) return 150
-      if (spd <= 60) return 250
-      return 360
-    }
-
-    function projectGeoPoint(lat, lon, originLat, originLon, headingDeg, pxPerMeter) {
-      const metersPerDegLon = METERS_PER_DEG_LAT * Math.cos(originLat * Math.PI / 180)
-      const east = (lon - originLon) * metersPerDegLon
-      const north = (lat - originLat) * METERS_PER_DEG_LAT
-      const rad = headingDeg * Math.PI / 180
-      const forward = east * Math.sin(rad) + north * Math.cos(rad)
-      const right = east * Math.cos(rad) - north * Math.sin(rad)
-      return [
-        Math.round(VEHICLE_X + right * pxPerMeter),
-        Math.round(VEHICLE_Y - forward * pxPerMeter)
-      ]
-    }
-
-    function clipSegment(p0, p1) {
-      let [x0, y0] = p0
-      let [x1, y1] = p1
-      const code = (x, y) => (x < 0 ? 1 : x > CANVAS_W - 1 ? 2 : 0) | (y < 0 ? 8 : y > CANVAS_H - 1 ? 4 : 0)
-      let c0 = code(x0, y0)
-      let c1 = code(x1, y1)
-      while (true) {
-        if ((c0 | c1) === 0) return [[Math.round(x0), Math.round(y0)], [Math.round(x1), Math.round(y1)]]
-        if ((c0 & c1) !== 0) return null
-        const out = c0 || c1
-        let x = 0, y = 0
-        if (out & 4) { x = x0 + (x1 - x0) * (CANVAS_H - 1 - y0) / (y1 - y0); y = CANVAS_H - 1 }
-        else if (out & 8) { x = x0 + (x1 - x0) * (0 - y0) / (y1 - y0); y = 0 }
-        else if (out & 2) { y = y0 + (y1 - y0) * (CANVAS_W - 1 - x0) / (x1 - x0); x = CANVAS_W - 1 }
-        else if (out & 1) { y = y0 + (y1 - y0) * (0 - x0) / (x1 - x0); x = 0 }
-        if (out === c0) { x0 = x; y0 = y; c0 = code(x0, y0) }
-        else { x1 = x; y1 = y; c1 = code(x1, y1) }
-      }
-    }
-
-    function projectPolyline(geoPts, originLat, originLon, headingDeg, pxPerMeter) {
-      if (!geoPts || geoPts.length < 2) return []
-      const projected = geoPts.map(([lat, lon]) => projectGeoPoint(lat, lon, originLat, originLon, headingDeg, pxPerMeter))
-      const chain = []
-      for (let i = 0; i < projected.length - 1; i++) {
-        const clipped = clipSegment(projected[i], projected[i + 1])
-        if (!clipped) continue
-        if (chain.length === 0 || Math.hypot(chain[chain.length - 1][0] - clipped[0][0], chain[chain.length - 1][1] - clipped[0][1]) > 2) {
-          chain.push(clipped[0])
-        }
-        chain.push(clipped[1])
-      }
-      return chain.slice(0, 26)
     }
 
     function evaluateForwardAlert(lat, lon, headingDeg, spd, lim) {
@@ -1189,160 +1192,50 @@
     }
 
     // =========================================================================
-    // 3. Watch 1-Pass Google Maps Daylight (White) Vector Canvas Renderer (192x368)
+    // 3. Watch Daylight White Turn-by-Turn & Road Speed Limit HUD Renderer
     // =========================================================================
-    const bandCanvas = document.getElementById('bandCanvas')
-    const bandCtx = bandCanvas.getContext('2d')
+    function renderBandHud(payload) {
+      const navHero = document.getElementById('bandNavHero')
+      const idleHero = document.getElementById('bandIdleHero')
+      const alertPill = document.getElementById('bandAlertPill')
+      const limitEl = document.getElementById('bandLimitCircle')
 
-    function drawBandPolyline(ctx, pts, color, width) {
-      if (!pts || pts.length < 2) return
-      ctx.beginPath()
-      ctx.strokeStyle = color
-      ctx.lineWidth = width
-      ctx.lineCap = 'round'
-      ctx.lineJoin = 'round'
-      ctx.moveTo(pts[0][0], pts[0][1])
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1])
-      ctx.stroke()
-    }
+      // Road speed limit sign ONLY (no current vehicle speed displayed on watch)
+      const lim = payload && typeof payload.lim === 'number' ? payload.lim : 0
+      limitEl.textContent = lim
+      limitEl.classList.toggle('visible', lim > 0)
 
-    function drawProjectedPolygon(ctx, geoPoly, originLat, originLon, headingDeg, pxPerMeter, fillStyle) {
-      if (!geoPoly || geoPoly.length < 3) return
-      ctx.beginPath()
-      geoPoly.forEach(([lat, lon], idx) => {
-        const [x, y] = projectGeoPoint(lat, lon, originLat, originLon, headingDeg, pxPerMeter)
-        if (idx === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-      })
-      ctx.closePath()
-      ctx.fillStyle = fillStyle
-      ctx.fill()
-    }
-
-    function renderBandCanvas(payload, visualMeta) {
-      // 1. Bright Google Maps Daylight background for outdoor readability
-      bandCtx.fillStyle = '#F1F3F4'
-      bandCtx.fillRect(0, 0, CANVAS_W, CANVAS_H)
-
-      const meta = visualMeta || {
-        originLat: state.pos[0],
-        originLon: state.pos[1],
-        headingDeg: state.heading,
-        pxPerMeter: VEHICLE_Y / lookaheadForSpeed(state.spd || 25),
-        majorRoads: [],
-        minorRoads: []
-      }
-
-      // 2. Daylight Google Maps Water (#AADAFF) & Parks (#C8E6C9)
-      if (haversineMeters(meta.originLat, meta.originLon, 10.771, 106.698) < 2500) {
-        for (const water of DEMO_WATER_POLYGONS) {
-          drawProjectedPolygon(bandCtx, water, meta.originLat, meta.originLon, meta.headingDeg, meta.pxPerMeter, '#AADAFF')
-        }
-        for (const park of DEMO_PARK_POLYGONS) {
-          drawProjectedPolygon(bandCtx, park, meta.originLat, meta.originLon, meta.headingDeg, meta.pxPerMeter, '#C8E6C9')
-        }
-      }
-
-      // 3. Daylight Google Maps Street Hierarchy (outlined white side streets + warm yellow/white boulevards)
-      if (meta.minorRoads && meta.minorRoads.length) {
-        for (const road of meta.minorRoads) {
-          drawBandPolyline(bandCtx, road, '#CBD5E1', 5.0)
-        }
-        for (const road of meta.minorRoads) {
-          drawBandPolyline(bandCtx, road, '#FFFFFF', 3.2)
-        }
-      }
-      if (meta.majorRoads && meta.majorRoads.length) {
-        for (const road of meta.majorRoads) {
-          drawBandPolyline(bandCtx, road, '#D9B86C', 8.5)
-        }
-        for (const road of meta.majorRoads) {
-          drawBandPolyline(bandCtx, road, '#FEF08A', 6.0)
-        }
-      } else if (payload && payload.map && Array.isArray(payload.map.roads)) {
-        for (const road of payload.map.roads) {
-          drawBandPolyline(bandCtx, road, '#CBD5E1', 6.0)
-          drawBandPolyline(bandCtx, road, '#FFFFFF', 4.0)
-        }
-      }
-
-      // 4. Active Google Blue Route (deep blue casing + vivid bright Google Blue core)
-      if (payload && payload.map && payload.map.route && payload.map.route.length >= 2) {
-        drawBandPolyline(bandCtx, payload.map.route, '#174EA6', 9.5)
-        drawBandPolyline(bandCtx, payload.map.route, '#1A73E8', 6.0)
-      }
-
-      // 5. Projected Vietnam Traffic Camera & Sign Pins on Watch map
-      for (const rec of VN_ALERTS) {
-        const dist = haversineMeters(meta.originLat, meta.originLon, rec.lat, rec.lon)
-        if (dist > 480) continue
-        const [px, py] = projectGeoPoint(rec.lat, rec.lon, meta.originLat, meta.originLon, meta.headingDeg, meta.pxPerMeter)
-        if (px < 10 || px > CANVAS_W - 10 || py < 38 || py > CANVAS_H - 54) continue
-        const isCam = rec.type === 'speed_cam' || rec.type === 'red_light_cam'
-        bandCtx.beginPath()
-        bandCtx.fillStyle = '#FFFFFF'
-        bandCtx.arc(px, py, 9, 0, Math.PI * 2)
-        bandCtx.fill()
-        bandCtx.beginPath()
-        bandCtx.fillStyle = isCam ? '#DC2626' : '#D97706'
-        bandCtx.arc(px, py, 7.2, 0, Math.PI * 2)
-        bandCtx.fill()
-        bandCtx.fillStyle = '#FFFFFF'
-        bandCtx.font = 'bold 9.5px Inter, sans-serif'
-        bandCtx.textAlign = 'center'
-        bandCtx.fillText(isCam ? 'C' : '!', px, py + 3.4)
-        bandCtx.textAlign = 'left'
-      }
-
-      // 6. Projected Destination Red Pin on Watch map
-      if (state.destCoords) {
-        const [dx, dy] = projectGeoPoint(state.destCoords[0], state.destCoords[1], meta.originLat, meta.originLon, meta.headingDeg, meta.pxPerMeter)
-        if (dx >= 8 && dx <= CANVAS_W - 8 && dy >= 38 && dy <= CANVAS_H - 52) {
-          bandCtx.beginPath()
-          bandCtx.fillStyle = '#EA4335'
-          bandCtx.arc(dx, dy - 6, 7, 0, Math.PI * 2)
-          bandCtx.fill()
-          bandCtx.beginPath()
-          bandCtx.fillStyle = '#FFFFFF'
-          bandCtx.arc(dx, dy - 6, 2.6, 0, Math.PI * 2)
-          bandCtx.fill()
-        }
-      }
-
-      // 7. Google Maps Daylight Vehicle Chevron (white circle + vivid blue arrow at (96, 240))
-      bandCtx.beginPath()
-      bandCtx.fillStyle = 'rgba(26, 115, 232, 0.16)'
-      bandCtx.arc(VEHICLE_X, VEHICLE_Y, 24, 0, Math.PI * 2)
-      bandCtx.fill()
-
-      bandCtx.beginPath()
-      bandCtx.fillStyle = '#FFFFFF'
-      bandCtx.strokeStyle = '#94A3B8'
-      bandCtx.lineWidth = 1.2
-      bandCtx.arc(VEHICLE_X, VEHICLE_Y, 13.5, 0, Math.PI * 2)
-      bandCtx.fill()
-      bandCtx.stroke()
-
-      bandCtx.beginPath()
-      bandCtx.fillStyle = '#1A73E8'
-      bandCtx.moveTo(VEHICLE_X, VEHICLE_Y - 10)
-      bandCtx.lineTo(VEHICLE_X + 8, VEHICLE_Y + 8)
-      bandCtx.lineTo(VEHICLE_X, VEHICLE_Y + 3)
-      bandCtx.lineTo(VEHICLE_X - 8, VEHICLE_Y + 8)
-      bandCtx.closePath()
-      bandCtx.fill()
-
-      // 8. Safe Compact Top Alert Pill (y=6..32, never obscures vehicle chevron)
-      if (payload && payload.alert) {
-        const isCritical = payload.alert.type === 'speed_cam' || payload.alert.type === 'red_light_cam' || payload.alert.type === 'overspeed'
-        bandCtx.fillStyle = isCritical ? '#DC2626' : '#D97706'
-        bandCtx.fillRect(8, 6, CANVAS_W - 16, 26)
-        bandCtx.fillStyle = '#FFFFFF'
-        bandCtx.font = 'bold 11px Inter, sans-serif'
+      // Forward camera / road sign alert pill (skip overspeed since vehicle speed is hidden on watch)
+      if (payload && payload.alert && payload.alert.type !== 'overspeed') {
+        const isCritical = payload.alert.type === 'speed_cam' || payload.alert.type === 'red_light_cam'
         const base = ALERT_LABELS[payload.alert.type] || payload.alert.type
         const valStr = payload.alert.val > 0 ? ` ${payload.alert.val}` : ''
         const distStr = payload.alert.dist > 0 ? ` • ${payload.alert.dist}m` : ''
-        bandCtx.fillText(`${base}${valStr}${distStr}`.slice(0, 23), 14, 23)
+        alertPill.textContent = `${base}${valStr}${distStr}`
+        alertPill.className = `band-alert-pill active ${isCritical ? '' : 'amber'}`
+      } else {
+        alertPill.className = 'band-alert-pill'
+      }
+
+      // Main Turn-by-Turn hero vs clean idle screen
+      if (payload && payload.nav && payload.nav.dir && payload.nav.dir !== 'none') {
+        navHero.classList.add('active')
+        idleHero.classList.add('hidden')
+        const isTurnSoon = payload.nav.dist > 0 && payload.nav.dist <= 100 && payload.nav.dir !== 'straight'
+        document.getElementById('bandArrowCard').classList.toggle('soon', isTurnSoon)
+        document.getElementById('bandNavArrow').textContent = DIRECTION_GLYPHS[payload.nav.dir] || '↑'
+        const actionEl = document.getElementById('bandNavAction')
+        actionEl.textContent = isTurnSoon
+          ? `Sắp ${(DIRECTION_LABELS[payload.nav.dir] || 'rẽ').toLowerCase()}!`
+          : (DIRECTION_LABELS[payload.nav.dir] || 'Đi thẳng')
+        actionEl.classList.toggle('soon', isTurnSoon)
+        document.getElementById('bandNavDist').textContent = payload.nav.dist >= 1000
+          ? `${(payload.nav.dist / 1000).toFixed(1)} km`
+          : `${payload.nav.dist} m`
+        document.getElementById('bandNavRoad').textContent = payload.nav.road || 'Theo tuyến đường'
+      } else {
+        navHero.classList.remove('active')
+        idleHero.classList.remove('hidden')
       }
     }
 
@@ -1499,90 +1392,25 @@
       return roads
     }
 
-    function projectSurroundingRoads(originLat, originLon, headingDeg, pxPerMeter) {
-      const majorRoads = []
-      const minorRoads = []
-      const wireRoads = []
-      for (const roadObj of state.surroundingRoads) {
-        const pts = Array.isArray(roadObj) ? roadObj : roadObj.pts
-        const tier = Array.isArray(roadObj) ? 1 : (roadObj.tier || 1)
-        const projected = projectPolyline(pts, originLat, originLon, headingDeg, pxPerMeter)
-        if (projected.length >= 2) {
-          if (tier >= 2) majorRoads.push(projected)
-          else minorRoads.push(projected)
-        }
-      }
-      // Prioritize major roads first into BLE wire payload, trimming if needed to stay strictly < 1,450 bytes
-      for (const r of [...majorRoads, ...minorRoads]) {
-        if (wireRoads.length < 18) wireRoads.push(r)
-      }
-      return { majorRoads, minorRoads, wireRoads }
-    }
-
-    async function refreshSurroundingRoads(centerLat, centerLon) {
-      if (haversineMeters(centerLat, centerLon, 10.771, 106.698) < 2200) {
-        state.surroundingRoads = DEMO_SURROUNDING_ROADS.slice()
-        return
-      }
-      state.surroundingRoads = buildLocalFallbackGrid(centerLat, centerLon)
-      try {
-        const q = `[out:json][timeout:6];way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential)$"](${centerLat - 0.006},${centerLon - 0.006},${centerLat + 0.006},${centerLon + 0.006});out body geom 45;`
-        const res = await fetch('https://overpass-api.de/api/interpreter', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: 'data=' + encodeURIComponent(q)
-        })
-        const json = await res.json()
-        const ways = (json.elements || [])
-          .filter((el) => el.type === 'way' && Array.isArray(el.geometry) && el.geometry.length >= 2)
-          .map((el) => {
-            const hw = el.tags && el.tags.highway ? el.tags.highway : 'residential'
-            const tier = /^(motorway|trunk|primary|secondary)$/.test(hw) ? 2 : 1
-            return { tier, pts: el.geometry.map((g) => [g.lat, g.lon]) }
-          })
-        if (ways.length >= 3) {
-          state.surroundingRoads = ways
-          if (!state.isNavigating) renderWatchPreview()
-        }
-      } catch (_err) {
-        // Keep clean local fallback grid
-      }
-    }
-
     function renderWatchPreview() {
-      const lookahead = 250
-      const pxPerMeter = VEHICLE_Y / lookahead
-      const { majorRoads, minorRoads, wireRoads } = projectSurroundingRoads(
-        state.pos[0], state.pos[1], state.heading, pxPerMeter
-      )
-      const projRoute = state.routeCoords.length >= 2
-        ? projectPolyline(state.routeCoords.slice(0, 40), state.pos[0], state.pos[1], state.heading, pxPerMeter)
-        : []
       const previewPayload = {
         ts: Date.now(),
         spd: 0,
         lim: 60,
         nav: state.destName ? { dir: 'straight', dist: state.routeDistMeters || 0, road: state.destName.slice(0, 24) } : null,
         alert: null,
-        map: { route: projRoute, roads: wireRoads }
-      }
-      const visualMeta = {
-        originLat: state.pos[0],
-        originLon: state.pos[1],
-        headingDeg: state.heading,
-        pxPerMeter,
-        majorRoads,
-        minorRoads
+        map: null
       }
       state.lastPayload = previewPayload
-      state.lastVisualMeta = visualMeta
       if (!state.bandSleeping) {
-        renderBandCanvas(previewPayload, visualMeta)
+        renderBandHud(previewPayload)
       }
       const rawJson = JSON.stringify(previewPayload)
       document.getElementById('metricBytes').textContent = `${new TextEncoder().encode(rawJson).length} / 1536 B`
-      document.getElementById('metricZoom').textContent = `${lookahead} m`
-      document.getElementById('metricHeading').textContent = `${Math.round(state.heading)}°`
+      document.getElementById('metricTurn').textContent = previewPayload.nav
+        ? `${DIRECTION_LABELS[previewPayload.nav.dir] || 'Đi thẳng'} • ${formatDist(previewPayload.nav.dist)}`
+        : 'Chờ tuyến'
+      document.getElementById('metricLimit').textContent = previewPayload.lim > 0 ? `${previewPayload.lim} km/h` : '--'
       document.getElementById('metricAlert').textContent = 'An toàn'
       document.getElementById('jsonPreview').textContent = JSON.stringify(previewPayload, null, 2)
     }
@@ -1601,7 +1429,6 @@
         state.pos = [destLatLon[0] - 0.012, destLatLon[1] - 0.008]
         vehicleMarker.setLatLng(state.pos)
       }
-      refreshSurroundingRoads(state.pos[0], state.pos[1])
 
       try {
         const url = `https://router.project-osrm.org/route/v1/driving/${state.pos[1]},${state.pos[0]};${destLatLon[1]},${destLatLon[0]}?overview=full&geometries=geojson&steps=true`
@@ -1731,30 +1558,16 @@
         const nav = { dir: chosen.dir, dist: navDist, road: chosen.road.slice(0, 24) }
 
         const alert = evaluateForwardAlert(cur[0], cur[1], state.heading, state.spd, state.lim)
-        const lookahead = lookaheadForSpeed(state.spd)
-        const pxPerMeter = VEHICLE_Y / lookahead
-
-        const projRoute = projectPolyline(smooth.slice(Math.max(0, state.simIndex - 2), state.simIndex + 30), cur[0], cur[1], state.heading, pxPerMeter)
-        const { majorRoads, minorRoads, wireRoads } = projectSurroundingRoads(cur[0], cur[1], state.heading, pxPerMeter)
-
         const payload = {
           ts: Date.now(),
           spd: state.spd,
           lim: state.lim,
           nav,
           alert,
-          map: { route: projRoute, roads: wireRoads }
-        }
-        const visualMeta = {
-          originLat: cur[0],
-          originLon: cur[1],
-          headingDeg: state.heading,
-          pxPerMeter,
-          majorRoads,
-          minorRoads
+          map: null
         }
 
-        applyLiveFrame(payload, visualMeta, remainMeters, remainSec, lookahead)
+        applyLiveFrame(payload, remainMeters, remainSec)
         state.simIndex = (state.simIndex + 1) % smooth.length
       }
 
@@ -1769,9 +1582,8 @@
       }
     }
 
-    function applyLiveFrame(payload, visualMeta, remainMeters, remainSec, lookahead) {
+    function applyLiveFrame(payload, remainMeters, remainSec) {
       state.lastPayload = payload
-      state.lastVisualMeta = visualMeta
       const rawJson = JSON.stringify(payload)
       const byteSize = new TextEncoder().encode(rawJson).length
 
@@ -1810,50 +1622,42 @@
         phoneAlertEl.className = 'phone-alert-banner'
       }
 
-      document.getElementById('bandSpeedVal').textContent = payload.spd
-      document.getElementById('bandSpeedPill').classList.toggle('over', isOver)
-      const bandLim = document.getElementById('bandLimitCircle')
-      bandLim.textContent = payload.lim
-      bandLim.classList.toggle('visible', payload.lim > 0)
-
-      const bandNavBox = document.getElementById('bandNavBox')
-      if (payload.nav) {
-        bandNavBox.classList.add('active')
-        document.getElementById('bandNavArrow').textContent = DIRECTION_GLYPHS[payload.nav.dir] || '↑'
-        document.getElementById('bandNavDist').textContent = payload.nav.dist >= 1000 ? `${(payload.nav.dist / 1000).toFixed(1)}km` : `${payload.nav.dist}m`
-        document.getElementById('bandNavRoad').textContent = payload.nav.road
-      } else {
-        bandNavBox.classList.remove('active')
-      }
-
-      const hapticKey = payload.alert
-        ? `alert:${payload.alert.type}`
-        : (payload.nav && payload.nav.dist <= 80 ? `turn:${payload.nav.dir}:${payload.nav.road}` : '')
+      // Trigger wrist vibration & auto-wake sleeping watch when approaching a turn (<= 100m) or traffic alert
+      const watchAlert = payload.alert && payload.alert.type !== 'overspeed' ? payload.alert : null
+      const isTurnApproach = payload.nav && payload.nav.dir !== 'straight' && payload.nav.dist > 0 && payload.nav.dist <= 100
+      const hapticKey = isTurnApproach
+        ? `turn:${payload.nav.dir}:${payload.nav.road}`
+        : (watchAlert ? `alert:${watchAlert.type}` : '')
       if (hapticKey && hapticKey !== state.lastHapticKey) {
         state.lastHapticKey = hapticKey
-        if (payload.alert && (payload.alert.type === 'speed_cam' || payload.alert.type === 'red_light_cam')) {
-          triggerBandVibrate('📳 Rung 2 nhịp: Camera phạt nguội phía trước!')
-        } else if (payload.alert && payload.alert.type === 'overspeed') {
-          triggerBandVibrate('📳 Rung 3 nhịp: Cảnh báo quá tốc độ!')
-        } else if (payload.alert) {
-          triggerBandVibrate('📳 Rung 1 nhịp: Biển báo giao thông phía trước')
+        if (state.bandSleeping) {
+          wakeBandScreen()
         } else {
-          triggerBandVibrate('📳 Rung 1 nhịp nhẹ: Sắp đến ngã rẽ')
+          state.bandSleepSecondsLeft = 30
         }
-        if (!state.bandSleeping) state.bandSleepSecondsLeft = 30
+        if (isTurnApproach) {
+          const actionText = (DIRECTION_LABELS[payload.nav.dir] || 'rẽ').toLowerCase()
+          triggerBandVibrate(`📳 Rung nhắc: Sắp ${actionText} vào ${payload.nav.road}!`)
+        } else if (watchAlert && (watchAlert.type === 'speed_cam' || watchAlert.type === 'red_light_cam')) {
+          triggerBandVibrate('📳 Rung 2 nhịp: Camera phạt nguội phía trước!')
+        } else if (watchAlert) {
+          triggerBandVibrate('📳 Rung 1 nhịp: Biển báo giao thông phía trước')
+        }
       } else if (!hapticKey) {
         state.lastHapticKey = ''
       }
 
       if (!state.bandSleeping) {
-        renderBandCanvas(payload, visualMeta)
+        renderBandHud(payload)
       }
 
       document.getElementById('metricBytes').textContent = `${byteSize} / 1536 B`
-      document.getElementById('metricZoom').textContent = `${lookahead} m`
-      document.getElementById('metricHeading').textContent = `${Math.round(state.heading)}°`
-      document.getElementById('metricAlert').textContent = payload.alert
-        ? `${ALERT_LABELS[payload.alert.type]} (${payload.alert.dist}m)`
+      document.getElementById('metricTurn').textContent = payload.nav
+        ? `${DIRECTION_LABELS[payload.nav.dir] || 'Đi thẳng'} • ${formatDist(payload.nav.dist)}`
+        : 'Chờ tuyến'
+      document.getElementById('metricLimit').textContent = payload.lim > 0 ? `${payload.lim} km/h` : '--'
+      document.getElementById('metricAlert').textContent = watchAlert
+        ? `${ALERT_LABELS[watchAlert.type]} (${watchAlert.dist}m)`
         : 'An toàn'
       document.getElementById('jsonPreview').textContent = JSON.stringify(payload, null, 2)
     }
@@ -1878,7 +1682,7 @@
     }
 
     // =========================================================================
-    // 6. 30-Second Smart Screen Sleep Timer
+    // 6. 30-Second Smart Screen Sleep Timer (Pure Pitch-Black Screen Off)
     // =========================================================================
     function wakeBandScreen(reason) {
       state.bandSleeping = false
@@ -1886,7 +1690,7 @@
       document.getElementById('bandSleepOverlay').classList.remove('sleeping')
       document.getElementById('sleepCountdownBadge').textContent = 'Sáng: 30s'
       document.getElementById('sleepCountdownBadge').style.color = '#38bdf8'
-      if (state.lastPayload) renderBandCanvas(state.lastPayload, state.lastVisualMeta)
+      if (state.lastPayload) renderBandHud(state.lastPayload)
       if (reason) {
         const toast = document.getElementById('hapticToast')
         toast.textContent = `✨ ${reason} (đặt lại 30s)`
@@ -1899,7 +1703,7 @@
       state.bandSleeping = true
       state.bandSleepSecondsLeft = 0
       document.getElementById('bandSleepOverlay').classList.add('sleeping')
-      document.getElementById('sleepCountdownBadge').textContent = 'Đang nghỉ (Tiết kiệm pin)'
+      document.getElementById('sleepCountdownBadge').textContent = 'Đã tắt màn (chạm để mở)'
       document.getElementById('sleepCountdownBadge').style.color = '#64748b'
     }
 
@@ -1996,11 +1800,8 @@
       drawPhoneRoute([])
       setDestMarker(null)
       document.getElementById('phoneAlertBanner').className = 'phone-alert-banner'
-      document.getElementById('bandNavBox').classList.remove('active')
       document.getElementById('phoneSpeedNum').textContent = '0'
       document.getElementById('phoneSpeedPill').classList.remove('overspeed')
-      document.getElementById('bandSpeedVal').textContent = '0'
-      document.getElementById('bandSpeedPill').classList.remove('over')
       document.getElementById('bandFooterText').textContent = ''
       updateSheetMode('idle')
       renderInitialIdleWatchMap()

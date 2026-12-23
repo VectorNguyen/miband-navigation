@@ -1,7 +1,8 @@
 <template>
-  <!-- Daylight White Minimalist Navigation Layout (192x490) for Outdoor Visibility -->
+  <!-- Daylight White Minimalist Turn-by-Turn & Road Speed Limit HUD (192x490) -->
+  <!-- No vector map, no vehicle speed: giant arrow + road name + road speed limit only -->
   <div class="root" onclick="handleUserInteraction">
-    <!-- Top Pill Safe Area (36px): Minimalist Digital Clock (No "Connected" clutter) [UNVERIFIED] -->
+    <!-- Top Pill Safe Area (36px): Tiny Digital Clock + Connection Dot [UNVERIFIED] -->
     <div class="safe-top">
       <div class="clock-row">
         <div class="conn-dot" style="background-color: {{ dotColor }};"></div>
@@ -9,37 +10,42 @@
       </div>
     </div>
 
-    <!-- Compact Top Turn Strip (46px, visible only while navigating) -->
-    <div class="nav-strip" if="{{ hasNavigation }}">
-      <text class="nav-arrow">{{ navGlyph }}</text>
-      <div class="nav-meta">
-        <text class="nav-dist">{{ navDistanceText }}</text>
-        <text class="nav-road">{{ navRoadText }}</text>
-      </div>
+    <!-- Optional Forward Alert Pill (Camera / Prohibition <= 300m) -->
+    <div class="alert-pill" if="{{ hasAlert }}" style="background-color: {{ alertBgColor }};">
+      <text class="alert-text">{{ alertText }}</text>
     </div>
 
-    <!-- Expanded Daylight White Vector Map Canvas + Floating Speed & Speed Limit Sign -->
-    <div class="map-wrapper">
-      <canvas id="mapCanvas" class="map-canvas"></canvas>
-
-      <!-- Floating Bottom-Left Compact Speed Pill -->
-      <div class="speed-pill" style="background-color: {{ speedBgColor }};">
-        <text class="speed-value" style="color: {{ speedTextColor }};">{{ speedText }}</text>
-        <text class="speed-unit" style="color: {{ speedUnitColor }};">km/h</text>
+    <!-- Main Center Turn-by-Turn Hero -->
+    <div class="nav-hero" if="{{ hasNavigation }}">
+      <div class="arrow-card" style="background-color: {{ arrowCardColor }};">
+        <text class="arrow-glyph">{{ navGlyph }}</text>
       </div>
+      <text class="nav-action" style="color: {{ actionTextColor }};">{{ navActionText }}</text>
+      <text class="nav-dist">{{ navDistanceText }}</text>
+      <text class="nav-road">{{ navRoadText }}</text>
+    </div>
 
-      <!-- Floating Bottom-Right Vietnam Red-Bordered Speed Limit Circle -->
-      <div class="limit-badge" if="{{ hasSpeedLimit }}">
+    <!-- Clean Idle State when no active route -->
+    <div class="idle-hero" else>
+      <div class="idle-badge">
+        <text class="idle-glyph">↑</text>
+      </div>
+      <text class="idle-title">Sẵn sàng</text>
+      <text class="idle-sub">Chọn tuyến trên điện thoại</text>
+    </div>
+
+    <!-- Centered Vietnam Road Speed Limit Sign (Road maxspeed ONLY; no vehicle speed) -->
+    <div class="limit-section" if="{{ hasSpeedLimit }}">
+      <div class="limit-badge">
         <text class="limit-text">{{ speedLimitText }}</text>
       </div>
     </div>
 
-    <!-- Bottom Pill Safe Area (36px) [UNVERIFIED] -->
+    <!-- Bottom Pill Safe Area (36px): Completely clean unless disconnected [UNVERIFIED] -->
     <div class="safe-bottom">
       <text class="reconnect-btn" if="{{ isDisconnected }}" onclick="handleReconnect">
         Reconnect
       </text>
-      <text class="footer-meta" else>{{ footerInfo }}</text>
     </div>
   </div>
 </template>
@@ -49,7 +55,6 @@ import protocol from '../../common/protocol'
 import { ScreenPowerManager } from '../../services/screenPowerManager'
 import { HapticAlertController } from '../../services/hapticController'
 import { InterconnectClient } from '../../services/interconnectClient'
-import mapRenderer from '../../render/mapCanvasRenderer'
 
 function formatClockHHMM(date) {
   const h = String(date.getHours()).padStart(2, '0')
@@ -62,48 +67,45 @@ export default {
     clockText: '00:00',
     dotColor: '#94A3B8',
     isDisconnected: false,
-    speedText: '0',
-    speedBgColor: '#FFFFFF',
-    speedTextColor: '#0F172A',
-    speedUnitColor: '#64748B',
-    hasSpeedLimit: false,
-    speedLimitText: '',
+    hasAlert: false,
+    alertBgColor: '#DC2626',
+    alertText: '',
     hasNavigation: false,
-    navGlyph: '•',
+    navGlyph: '↑',
+    navActionText: '',
     navDistanceText: '',
     navRoadText: '',
-    footerInfo: ''
+    arrowCardColor: '#0F766E',
+    actionTextColor: '#0F766E',
+    hasSpeedLimit: false,
+    speedLimitText: ''
   },
 
   onInit() {
     this.latestPayload = null
-    this.canvasCtx = null
     this.clockText = formatClockHHMM(new Date())
     this.clockTimerId = setInterval(() => {
       this.clockText = formatClockHHMM(new Date())
     }, 15000)
 
     this.haptics = new HapticAlertController()
+    // 30-second smart auto-sleep: releases keepScreenOn so AMOLED turns completely off (pitch black)
     this.screenPower = new ScreenPowerManager({
       timeoutMs: 30000,
       onWakeRedrawRequested: () => {
         this.clockText = formatClockHHMM(new Date())
-        this.drawLatestMapFrame()
       }
     })
 
     this.interconnect = new InterconnectClient({
-      onStateChange: (stateLabel, errorHint) => {
+      onStateChange: (stateLabel) => {
         this.isDisconnected = stateLabel === 'Disconnected'
         if (stateLabel === 'Connected') {
           this.dotColor = '#16A34A'
-          this.footerInfo = ''
         } else if (stateLabel === 'Disconnected') {
           this.dotColor = '#DC2626'
-          this.footerInfo = errorHint || 'Offline'
         } else {
           this.dotColor = '#D97706'
-          this.footerInfo = ''
         }
       },
       onMessage: (rawMessage) => {
@@ -113,13 +115,7 @@ export default {
   },
 
   onReady() {
-    // [UNVERIFIED] Confirm $element('mapCanvas').getContext('2d') behavior on Mi Band 9 firmware.
-    const canvasEl = this.$element('mapCanvas')
-    if (canvasEl && typeof canvasEl.getContext === 'function') {
-      this.canvasCtx = canvasEl.getContext('2d')
-    }
     this.interconnect.connect()
-    this.drawLatestMapFrame()
   },
 
   onShow() {
@@ -168,41 +164,48 @@ export default {
     this.dotColor = '#16A34A'
     this.isDisconnected = false
 
-    const over = protocol.isOverspeed(parsed.spd, parsed.lim)
-    this.speedText = String(parsed.spd)
-    this.speedBgColor = over ? '#DC2626' : '#FFFFFF'
-    this.speedTextColor = over ? '#FFFFFF' : '#0F172A'
-    this.speedUnitColor = over ? '#FEE2E2' : '#64748B'
-
+    // Road speed limit sign ONLY (no current vehicle speed displayed)
     this.hasSpeedLimit = parsed.lim > 0
     this.speedLimitText = parsed.lim > 0 ? String(parsed.lim) : ''
 
+    // Optional forward camera / road-sign alert banner (ignore overspeed since vehicle speed is hidden)
+    if (parsed.alert && parsed.alert.type !== 'overspeed') {
+      const banner = protocol.formatAlertBanner(parsed.alert)
+      this.hasAlert = Boolean(banner)
+      if (banner) {
+        this.alertBgColor = banner.isCritical ? '#DC2626' : '#D97706'
+        this.alertText = `${banner.title}${banner.detail ? ' ' + banner.detail : ''}`
+      }
+    } else {
+      this.hasAlert = false
+      this.alertText = ''
+    }
+
+    // Turn-by-turn hero
     if (parsed.nav && parsed.nav.dir !== 'none') {
       this.hasNavigation = true
       this.navGlyph = protocol.directionGlyph(parsed.nav.dir)
+      const isTurnSoon = parsed.nav.dist > 0 && parsed.nav.dist <= 80 && parsed.nav.dir !== 'straight'
+      this.arrowCardColor = isTurnSoon ? '#EA580C' : '#0F766E'
+      this.actionTextColor = isTurnSoon ? '#EA580C' : '#0F766E'
+      this.navActionText = protocol.directionLabel(parsed.nav.dir)
       this.navDistanceText = protocol.formatDistance(parsed.nav.dist)
       this.navRoadText = parsed.nav.road
     } else {
       this.hasNavigation = false
-      this.navGlyph = '•'
+      this.navGlyph = '↑'
+      this.navActionText = ''
       this.navDistanceText = ''
       this.navRoadText = ''
     }
 
+    // Wake watch screen automatically on upcoming turn <= 100m or new traffic alert
     if (protocol.isCriticalWakeEvent(previous, parsed)) {
       this.screenPower.onCriticalEvent()
     }
 
+    // Vibrate on approaching turn or traffic alert
     this.haptics.evaluatePayload(parsed, Date.now())
-
-    if (this.screenPower.shouldRenderCanvas()) {
-      this.drawLatestMapFrame()
-    }
-  },
-
-  drawLatestMapFrame() {
-    if (!this.canvasCtx) return
-    mapRenderer.renderNavigationFrame(this.canvasCtx, this.latestPayload)
   }
 }
 </script>
@@ -214,12 +217,12 @@ export default {
   background-color: #FFFFFF;
   flex-direction: column;
   align-items: center;
+  justify-content: space-between;
 }
 
 .safe-top {
   width: 192px;
-  height: 36px;
-  background-color: #FFFFFF;
+  height: 38px;
   justify-content: center;
   align-items: flex-end;
   padding-bottom: 4px;
@@ -244,91 +247,121 @@ export default {
   color: #0F172A;
 }
 
-.nav-strip {
-  width: 158px;
-  height: 46px;
-  background-color: #0F766E;
-  border-radius: 12px;
+.alert-pill {
+  width: 156px;
+  padding-top: 5px;
+  padding-bottom: 5px;
   padding-left: 8px;
   padding-right: 8px;
-  margin-bottom: 4px;
-  flex-direction: row;
+  border-radius: 10px;
+  justify-content: center;
   align-items: center;
 }
 
-.nav-arrow {
-  width: 28px;
-  font-size: 24px;
-  font-weight: bold;
-  color: #FFFFFF;
-  text-align: center;
-}
-
-.nav-meta {
-  flex: 1;
-  flex-direction: column;
-  padding-left: 4px;
-}
-
-.nav-dist {
-  font-size: 16px;
-  font-weight: bold;
-  color: #FFFFFF;
-}
-
-.nav-road {
+.alert-text {
   font-size: 11px;
-  color: #E2E8F0;
+  font-weight: bold;
+  color: #FFFFFF;
   lines: 1;
   text-overflow: ellipsis;
 }
 
-.map-wrapper {
-  width: 192px;
+.nav-hero {
+  width: 176px;
   flex: 1;
-  position: relative;
-  background-color: #F1F3F4;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-left: 6px;
+  padding-right: 6px;
 }
 
-.map-canvas {
-  width: 192px;
-  height: 368px;
+.arrow-card {
+  width: 92px;
+  height: 92px;
+  border-radius: 24px;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 10px;
 }
 
-.speed-pill {
-  position: absolute;
-  left: 14px;
-  bottom: 16px;
-  padding-left: 8px;
-  padding-right: 8px;
-  padding-top: 4px;
-  padding-bottom: 4px;
-  border-radius: 10px;
-  border-width: 1px;
-  border-color: #CBD5E1;
-  flex-direction: row;
-  align-items: flex-end;
-}
-
-.speed-value {
-  font-size: 22px;
+.arrow-glyph {
+  font-size: 56px;
   font-weight: bold;
+  color: #FFFFFF;
 }
 
-.speed-unit {
-  font-size: 9px;
-  padding-left: 2px;
-  padding-bottom: 3px;
+.nav-action {
+  font-size: 14px;
+  font-weight: bold;
+  margin-bottom: 2px;
+}
+
+.nav-dist {
+  font-size: 34px;
+  font-weight: bold;
+  color: #0F172A;
+  margin-bottom: 6px;
+}
+
+.nav-road {
+  font-size: 14px;
+  font-weight: bold;
+  color: #334155;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+
+.idle-hero {
+  width: 176px;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.idle-badge {
+  width: 72px;
+  height: 72px;
+  border-radius: 36px;
+  background-color: #E2E8F0;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.idle-glyph {
+  font-size: 36px;
+  font-weight: bold;
+  color: #1A73E8;
+}
+
+.idle-title {
+  font-size: 18px;
+  font-weight: bold;
+  color: #0F172A;
+  margin-bottom: 4px;
+}
+
+.idle-sub {
+  font-size: 12px;
+  color: #64748B;
+  text-align: center;
+}
+
+.limit-section {
+  width: 192px;
+  justify-content: center;
+  align-items: center;
+  padding-bottom: 10px;
 }
 
 .limit-badge {
-  position: absolute;
-  right: 14px;
-  bottom: 14px;
-  width: 44px;
-  height: 44px;
-  border-radius: 22px;
-  border-width: 4px;
+  width: 68px;
+  height: 68px;
+  border-radius: 34px;
+  border-width: 6px;
   border-color: #DC2626;
   background-color: #FFFFFF;
   justify-content: center;
@@ -336,7 +369,7 @@ export default {
 }
 
 .limit-text {
-  font-size: 17px;
+  font-size: 28px;
   font-weight: bold;
   color: #000000;
 }
@@ -344,7 +377,6 @@ export default {
 .safe-bottom {
   width: 192px;
   height: 36px;
-  background-color: #F1F3F4;
   justify-content: center;
   align-items: flex-start;
   padding-top: 4px;
@@ -354,10 +386,5 @@ export default {
   font-size: 12px;
   font-weight: bold;
   color: #1A73E8;
-}
-
-.footer-meta {
-  font-size: 10px;
-  color: #64748B;
 }
 </style>

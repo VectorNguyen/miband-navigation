@@ -19,6 +19,20 @@ const DIRECTION_GLYPHS = {
   none: '•'
 }
 
+const DIRECTION_LABELS = {
+  straight: 'Đi thẳng',
+  left: 'Rẽ trái',
+  right: 'Rẽ phải',
+  slight_left: 'Chếch trái',
+  slight_right: 'Chếch phải',
+  sharp_left: 'Rẽ gắt trái',
+  sharp_right: 'Rẽ gắt phải',
+  uturn: 'Quay đầu',
+  roundabout: 'Vòng xuyến',
+  arrive: 'Sắp đến nơi',
+  none: 'Sẵn sàng'
+}
+
 const ALERT_LABELS = {
   speed_cam: 'CAM TOC DO',
   red_light_cam: 'CAM DEN DO',
@@ -105,6 +119,10 @@ function directionGlyph(dir) {
   return DIRECTION_GLYPHS[dir] || DIRECTION_GLYPHS.none
 }
 
+function directionLabel(dir) {
+  return DIRECTION_LABELS[dir] || DIRECTION_LABELS.none
+}
+
 function formatAlertBanner(alert) {
   if (!alert) return null
   const baseLabel = ALERT_LABELS[alert.type] || alert.type.toUpperCase()
@@ -134,16 +152,16 @@ function isCriticalWakeEvent(previousPayload, nextPayload) {
   if (!nextPayload) return false
   if (nextPayload.isPing) return true
 
-  if (nextPayload.alert) {
+  if (nextPayload.alert && nextPayload.alert.type !== 'overspeed') {
     const prevType = previousPayload && previousPayload.alert ? previousPayload.alert.type : null
     if (nextPayload.alert.type !== prevType) {
       return true
     }
   }
 
-  if (nextPayload.nav && nextPayload.nav.dist > 0 && nextPayload.nav.dist <= 80) {
+  if (nextPayload.nav && nextPayload.nav.dist > 0 && nextPayload.nav.dist <= 100) {
     const prevDist = previousPayload && previousPayload.nav ? previousPayload.nav.dist : 9999
-    if (prevDist > 80) {
+    if (prevDist > 100) {
       return true
     }
   }
@@ -153,11 +171,13 @@ function isCriticalWakeEvent(previousPayload, nextPayload) {
 
 module.exports = {
   DIRECTION_GLYPHS,
+  DIRECTION_LABELS,
   ALERT_LABELS,
   parseIncomingMessage,
   buildAckJson,
   formatDistance,
   directionGlyph,
+  directionLabel,
   formatAlertBanner,
   isOverspeed,
   isCriticalWakeEvent

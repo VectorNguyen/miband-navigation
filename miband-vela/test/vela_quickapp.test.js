@@ -46,6 +46,7 @@ test('protocol parses Ping, full navigation payload, and rejects malformed JSON 
   assert.equal(protocol.isOverspeed(full.spd, full.lim), true)
   assert.equal(protocol.formatDistance(full.nav.dist), '1.3km')
   assert.equal(protocol.directionGlyph(full.nav.dir), '→')
+  assert.equal(protocol.directionLabel(full.nav.dir), 'Rẽ phải')
   assert.equal(protocol.parseIncomingMessage('{bad json'), null)
 })
 

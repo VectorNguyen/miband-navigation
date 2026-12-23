@@ -28,19 +28,19 @@
 
 Open [**vectornguyen.github.io/miband-navigation**](https://vectornguyen.github.io/miband-navigation/) directly in your phone or desktop browser — no APK installation or GPS permission required.
 
-- Tap **"▶ Chạy thử Demo (Quận 1)"** to watch a live ride from Võ Văn Kiệt → Lê Lợi → Nguyễn Huệ with real-time Heading-Up map sync between the **Phone UI** and the **Watch (`192×490`) `<canvas>` simulator**.
+- Tap **"▶ Chạy thử Demo (Quận 1)"** to watch a live ride from Võ Văn Kiệt → Lê Lợi → Nguyễn Huệ with real-time sync between the **Phone Map UI** and the **Daylight White Watch Turn-by-Turn HUD (`192×490`)**.
 - Type any address in Vietnam into the search bar (or tap anywhere on the map) to fetch a live **OSRM** blue route and preview turn-by-turn directions directly in-app.
-- Toggle **"📱 Tắt màn điện thoại (Bỏ túi)"** to see the watch keep receiving `< 1.5 KB` vector frames while the phone screen stays off, and test **"🌙 Test ngủ 30s"** + tap/wrist-raise to wake.
+- Toggle **"📱 Tắt màn điện thoại (Bỏ túi)"** to see the watch keep receiving ultra-lightweight (`~150 B`) turn & speed-limit updates while the phone screen stays off, and test **"🌙 Test tắt màn"** (pure black screen off) + tap/wrist-raise or upcoming-turn auto-wake.
 
 ---
 
 ## 📸 Interface preview
 
-### Live Turn-by-Turn Navigation & 300m Speed Camera Alert (Day Mode + Watch Vector Sync)
+### Live Turn-by-Turn Navigation & 300m Speed Camera Alert (Daylight White Watch HUD + Phone Map)
 
 <p align="center">
   <a href="https://vectornguyen.github.io/miband-navigation/">
-    <img src="docs/screenshots/demo-navigation.png" alt="MiBandNav Live Navigation Demo — Phone map with turn banner, speed camera alert, synced 192x490 watch vector canvas, and live 418-byte BLE JSON payload" width="100%" />
+    <img src="docs/screenshots/demo-navigation.png" alt="MiBandNav Live Navigation Demo — Phone map with turn banner, speed camera alert, synced 192x490 Daylight White watch Turn-by-Turn HUD and road speed limit sign, and live BLE JSON payload" width="100%" />
   </a>
 </p>
 
@@ -48,7 +48,7 @@ Open [**vectornguyen.github.io/miband-navigation**](https://vectornguyen.github.
 
 <p align="center">
   <a href="https://vectornguyen.github.io/miband-navigation/">
-    <img src="docs/screenshots/demo-dark-route.png" alt="MiBandNav Dark Mode Route Preview — Searching Landmark 81 with dual-layer Google Blue OSRM polyline, traffic camera markers, and watch vector canvas" width="100%" />
+    <img src="docs/screenshots/demo-dark-route.png" alt="MiBandNav Dark Mode Route Preview — Searching Landmark 81 with dual-layer Google Blue OSRM polyline and traffic camera markers" width="100%" />
   </a>
 </p>
 
@@ -60,10 +60,10 @@ Navigating Vietnamese city streets on a motorbike or car usually forces an awkwa
 
 - mounting your phone on the handlebars overheats it under the sun and drains battery quickly,
 - pulling your phone out of your pocket at multi-way roundabouts is unsafe,
-- built-in smart band notifications only show a cramped line of text with zero map context,
-- and speed cameras, red-light cameras, or no-left-turn signs are easy to miss on unfamiliar streets.
+- cramped watch screens are hard to glance at while riding in bright outdoor sunlight,
+- and speed cameras, red-light cameras, or road speed limits are easy to miss on unfamiliar streets.
 
-**MiBandNav puts a real Heading-Up vector map and forward traffic radar directly on your wrist — while giving you a full Google Maps-style navigation app on your phone whenever you want to look at it.** Heavy GPS, routing, map projection, and alert filtering run quietly inside a Kotlin Foreground Service so your phone stays cool in your pocket, and the watch screen automatically sleeps after **30 seconds** until you raise your wrist, tap, or approach a critical alert.
+**MiBandNav gives you a full Google Maps-style navigation app on your phone while keeping your wrist ultra-simple and readable in 0.2 seconds: giant turn arrows, street name, wrist vibration near turns, and the current road's speed limit sign on a bright white outdoor screen.** Heavy GPS, routing, and alert filtering run quietly inside a Kotlin Foreground Service so your phone stays cool in your pocket, and the watch screen turns completely off (pure black) after **30 seconds** until you raise your wrist, tap, or approach a turn/camera alert.
 
 ---
 
@@ -72,11 +72,11 @@ Navigating Vietnamese city streets on a motorbike or car usually forces an awkwa
 | Feature | Details |
 |---|---|
 | **Full-Screen Phone Navigation UI** | Interactive street map (`osmdroid` Day & Dark modes), in-app Vietnam address search (**Nominatim**), long-press pin drop, dual-layer Google Blue **OSRM** routes with turn-by-turn steps, emerald green top turn banner, floating speedometer + Vietnam red-bordered speed limit sign, and an indoor **Demo Ride** mode. |
-| **Live Vector Map on Watch (`192×490`)** | Renders a pure `#000000` AMOLED `<canvas>` (`192×284`) with surrounding streets (`#64748B`), active route (`#1D4ED8` casing + `#4285F4` core), fixed Heading-Up vehicle chevron at `(96, 200)`, 3-tier speed Auto-Zoom (`<30`, `30–60`, `>60 km/h`), and low-speed heading lock at traffic lights. |
+| **Daylight White Turn-by-Turn Watch HUD (`192×490`)** | Distraction-free white daylight screen built for direct sunlight: minimalist top digital clock (`HH:MM`), oversized turn arrow card (turns orange + vibrates within **100 m** of a turn), bold distance & 2-line street name, and a centered Vietnam red-bordered **road speed limit** sign (`60`, `50`, `80`...) with no map or vehicle-speed clutter. |
 | **Bilingual Google Maps Bridge (Optional)** | Search & navigate directly inside MiBandNav with zero Google Maps dependency — or run Google Maps alongside it (or tap **Share → MiBandNav**) to extract Vietnamese & English turn instructions via `NotificationListenerService`. |
 | **Auto-Cached OSM Roads & `maxspeed`** | Automatically fetches OpenStreetMap street graphs and posted `maxspeed` limits in `0.015° × 0.015°` tiles into a local bbox-indexed SQLite cache (30-day TTL) — no manual map downloads before trips. |
 | **300m Forward Camera & Sign Radar** | Scans local SQLite/GeoJSON speed cameras, red-light cameras, and prohibition signs within **300 m** using a **±35° forward cone** and **±45° lane-bearing filter** (zero oncoming-lane false alarms), paired with distinct wrist vibration patterns and cooldown protection. |
-| **30-Second Smart Auto-Sleep** | Never locks the AMOLED display permanently on. Holds wake for **30 seconds** on wrist-raise (`onShow`), screen tap, or new critical alerts, then releases `keepScreenOn` to sleep naturally and pauses `<canvas>` redraws while hidden (`onHide`). |
+| **30-Second Smart Auto-Sleep (Pure Black Off)** | Never locks the AMOLED display permanently on. Holds wake for **30 seconds** on wrist-raise (`onShow`), screen tap, or upcoming turns/alerts, then releases `keepScreenOn` so the display turns completely black to save battery. |
 
 ---
 
