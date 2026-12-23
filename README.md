@@ -44,11 +44,11 @@ Open [**vectornguyen.github.io/miband-navigation**](https://vectornguyen.github.
   </a>
 </p>
 
-### In-App Vietnam Place Search & OSRM Route Preview (Dark Mode)
+### 4-Tab Phone App — Motorcycle/Car Mode & Multi-Route OSRM Comparison
 
 <p align="center">
   <a href="https://vectornguyen.github.io/miband-navigation/">
-    <img src="docs/screenshots/demo-dark-route.png" alt="MiBandNav Dark Mode Route Preview — Searching Landmark 81 with dual-layer Google Blue OSRM polyline and traffic camera markers" width="100%" />
+    <img src="docs/screenshots/demo-dark-route.png" alt="MiBandNav 4-Tab Phone App — Home/Work/Gas 1-tap shortcuts, Motorcycle vs Car selector, multi-route OSRM comparison cards, bottom 4-tab navigation bar, and synced Daylight White Watch HUD" width="100%" />
   </a>
 </p>
 
