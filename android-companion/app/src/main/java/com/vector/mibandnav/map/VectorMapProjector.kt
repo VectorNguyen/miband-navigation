@@ -26,9 +26,9 @@ import kotlin.math.sqrt
 object VectorMapProjector {
 
     const val CANVAS_WIDTH = 192
-    const val CANVAS_HEIGHT = 284
+    const val CANVAS_HEIGHT = 368
     const val VEHICLE_ANCHOR_X = 96.0
-    const val VEHICLE_ANCHOR_Y = 200.0
+    const val VEHICLE_ANCHOR_Y = 240.0
 
     private const val CLIP_MIN_X = 0.0
     private const val CLIP_MAX_X = (CANVAS_WIDTH - 1).toDouble()

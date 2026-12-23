@@ -525,7 +525,7 @@
       width: 192px;
       height: 490px;
       border-radius: 96px;
-      background: #000000;
+      background: #ffffff;
       overflow: hidden;
       position: relative;
       cursor: pointer;
@@ -537,86 +537,115 @@
     .band-safe-top {
       width: 192px;
       height: 36px;
+      background: #ffffff;
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      padding-bottom: 2px;
-      font-size: 11px;
-      font-weight: 700;
+      padding-bottom: 4px;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      font-family: 'JetBrains Mono', monospace;
     }
-    .band-hud {
-      width: 192px;
-      height: 134px;
-      padding: 0 8px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+    .band-conn-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #16a34a;
+      margin-bottom: 4px;
     }
-    .band-nav-box {
-      width: 176px;
-      height: 58px;
-      background: #0f172a;
-      border-radius: 10px;
+    .band-nav-strip {
+      width: 158px;
+      height: 44px;
+      background: #0f766e;
+      border-radius: 12px;
       padding: 0 8px;
-      display: flex;
+      margin-bottom: 4px;
+      display: none;
       align-items: center;
       gap: 6px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
     }
+    .band-nav-strip.active { display: flex; }
     .band-nav-arrow {
-      width: 30px;
-      font-size: 24px;
+      width: 24px;
+      font-size: 20px;
       font-weight: 800;
-      color: #4285f4;
+      color: #ffffff;
       text-align: center;
     }
-    .band-nav-dist { font-size: 16px; font-weight: 800; color: #fff; line-height: 1.1; }
+    .band-nav-dist { font-size: 14px; font-weight: 800; color: #ffffff; line-height: 1.05; }
     .band-nav-road {
-      font-size: 11.5px;
-      color: #cbd5e1;
+      font-size: 10.5px;
+      color: #e2e8f0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 122px;
+      max-width: 108px;
     }
-    .band-speed-row {
-      width: 176px;
-      height: 68px;
+    .band-map-wrap {
+      width: 192px;
+      flex: 1;
+      position: relative;
+      background: #f1f3f4;
+      overflow: hidden;
+    }
+    #bandCanvas {
+      width: 192px;
+      height: 100%;
+      display: block;
+      background: #f1f3f4;
+    }
+    .band-speed-pill {
+      position: absolute;
+      left: 14px;
+      bottom: 16px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 3px 7px;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
+      align-items: baseline;
+      gap: 2px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
     }
-    .band-speed-val { font-size: 42px; font-weight: 800; line-height: 1; color: #fff; }
-    .band-speed-val.over { color: #ef4444; }
-    .band-speed-unit { font-size: 11px; color: #94a3b8; margin-left: 3px; }
+    .band-speed-pill.over {
+      background: #dc2626;
+      border-color: #ffffff;
+    }
+    .band-speed-val { font-size: 19px; font-weight: 800; line-height: 1; color: #0f172a; }
+    .band-speed-pill.over .band-speed-val { color: #ffffff; }
+    .band-speed-unit { font-size: 8.5px; font-weight: 600; color: #64748b; }
+    .band-speed-pill.over .band-speed-unit { color: #fee2e2; }
     .band-limit-circle {
-      width: 44px;
-      height: 44px;
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       border: 4px solid #dc2626;
-      background: #fff;
-      color: #000;
+      background: #ffffff;
+      color: #000000;
       font-weight: 800;
       font-size: 16px;
       display: none;
       align-items: center;
       justify-content: center;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
     }
     .band-limit-circle.visible { display: flex; }
-
-    #bandCanvas {
-      width: 192px;
-      height: 284px;
-      display: block;
-      background: #000000;
-    }
     .band-safe-bottom {
       width: 192px;
       height: 36px;
+      background: #f1f3f4;
       display: flex;
       align-items: flex-start;
       justify-content: center;
-      padding-top: 4px;
+      padding-top: 5px;
       font-size: 10px;
+      font-weight: 600;
       color: #64748b;
     }
 
@@ -885,33 +914,33 @@
       <div class="band-strap-top"></div>
       <div class="band-bezel" id="bandBezel">
         <div class="band-screen" id="bandScreen" title="Chạm màn hình để đánh thức & đặt lại bộ đếm 30 giây">
-          <!-- Safe Top 36px -->
-          <div class="band-safe-top" id="bandStatusText" style="color:#22c55e;">Connected</div>
+          <!-- Safe Top 36px: Tiny minimalist clock (replaces "Connected" text) -->
+          <div class="band-safe-top">
+            <span class="band-conn-dot" id="bandConnDot"></span>
+            <span id="bandClockText">08:58</span>
+          </div>
 
-          <!-- HUD 134px -->
-          <div class="band-hud">
-            <div class="band-nav-box" id="bandNavBox" style="visibility:hidden;">
-              <div class="band-nav-arrow" id="bandNavArrow">→</div>
-              <div>
-                <div class="band-nav-dist" id="bandNavDist">180m</div>
-                <div class="band-nav-road" id="bandNavRoad">Le Loi</div>
-              </div>
-            </div>
-
-            <div class="band-speed-row">
-              <div style="display:flex;align-items:baseline;">
-                <span class="band-speed-val" id="bandSpeedVal">0</span>
-                <span class="band-speed-unit">km/h</span>
-              </div>
-              <div class="band-limit-circle" id="bandLimitCircle">60</div>
+          <!-- Compact Turn Strip (shown only while navigating) -->
+          <div class="band-nav-strip" id="bandNavBox">
+            <div class="band-nav-arrow" id="bandNavArrow">→</div>
+            <div>
+              <div class="band-nav-dist" id="bandNavDist">180m</div>
+              <div class="band-nav-road" id="bandNavRoad">Le Loi</div>
             </div>
           </div>
 
-          <!-- Live 1-Pass Vector Map Canvas (192x284) -->
-          <canvas id="bandCanvas" width="192" height="284"></canvas>
+          <!-- Expanded Daylight White Vector Map (192x368) + Floating Speed & Limit Sign -->
+          <div class="band-map-wrap">
+            <canvas id="bandCanvas" width="192" height="368"></canvas>
+            <div class="band-speed-pill" id="bandSpeedPill">
+              <span class="band-speed-val" id="bandSpeedVal">0</span>
+              <span class="band-speed-unit">km/h</span>
+            </div>
+            <div class="band-limit-circle visible" id="bandLimitCircle">60</div>
+          </div>
 
           <!-- Safe Bottom 36px -->
-          <div class="band-safe-bottom" id="bandFooterText">30s Auto-Sleep</div>
+          <div class="band-safe-bottom" id="bandFooterText"></div>
 
           <!-- 30s Auto-Sleep AMOLED Black Overlay -->
           <div class="band-sleep-overlay" id="bandSleepOverlay">
@@ -1060,9 +1089,9 @@
     // =========================================================================
     const METERS_PER_DEG_LAT = 111320
     const CANVAS_W = 192
-    const CANVAS_H = 284
+    const CANVAS_H = 368
     const VEHICLE_X = 96
-    const VEHICLE_Y = 200
+    const VEHICLE_Y = 240
 
     function haversineMeters(lat1, lon1, lat2, lon2) {
       const toRad = (d) => d * Math.PI / 180
@@ -1160,7 +1189,7 @@
     }
 
     // =========================================================================
-    // 3. Watch 1-Pass Google Maps Dark Mode Vector Canvas Renderer (192x284)
+    // 3. Watch 1-Pass Google Maps Daylight (White) Vector Canvas Renderer (192x368)
     // =========================================================================
     const bandCanvas = document.getElementById('bandCanvas')
     const bandCtx = bandCanvas.getContext('2d')
@@ -1191,8 +1220,8 @@
     }
 
     function renderBandCanvas(payload, visualMeta) {
-      // 1. Pure black AMOLED background
-      bandCtx.fillStyle = '#040811'
+      // 1. Bright Google Maps Daylight background for outdoor readability
+      bandCtx.fillStyle = '#F1F3F4'
       bandCtx.fillRect(0, 0, CANVAS_W, CANVAS_H)
 
       const meta = visualMeta || {
@@ -1204,106 +1233,116 @@
         minorRoads: []
       }
 
-      // 2. Subtle dark water (river/canal) & green parks for instant Google Maps Dark Mode legibility
+      // 2. Daylight Google Maps Water (#AADAFF) & Parks (#C8E6C9)
       if (haversineMeters(meta.originLat, meta.originLon, 10.771, 106.698) < 2500) {
         for (const water of DEMO_WATER_POLYGONS) {
-          drawProjectedPolygon(bandCtx, water, meta.originLat, meta.originLon, meta.headingDeg, meta.pxPerMeter, '#0B2540')
+          drawProjectedPolygon(bandCtx, water, meta.originLat, meta.originLon, meta.headingDeg, meta.pxPerMeter, '#AADAFF')
         }
         for (const park of DEMO_PARK_POLYGONS) {
-          drawProjectedPolygon(bandCtx, park, meta.originLat, meta.originLon, meta.headingDeg, meta.pxPerMeter, '#0B291E')
+          drawProjectedPolygon(bandCtx, park, meta.originLat, meta.originLon, meta.headingDeg, meta.pxPerMeter, '#C8E6C9')
         }
       }
 
-      // 3. Surrounding city street grid (minor side streets + major boulevards with dark casing)
+      // 3. Daylight Google Maps Street Hierarchy (outlined white side streets + warm yellow/white boulevards)
       if (meta.minorRoads && meta.minorRoads.length) {
         for (const road of meta.minorRoads) {
-          drawBandPolyline(bandCtx, road, '#334155', 2.2)
+          drawBandPolyline(bandCtx, road, '#CBD5E1', 5.0)
+        }
+        for (const road of meta.minorRoads) {
+          drawBandPolyline(bandCtx, road, '#FFFFFF', 3.2)
         }
       }
       if (meta.majorRoads && meta.majorRoads.length) {
         for (const road of meta.majorRoads) {
-          drawBandPolyline(bandCtx, road, '#1E293B', 6.5)
-          drawBandPolyline(bandCtx, road, '#64748B', 4.2)
+          drawBandPolyline(bandCtx, road, '#D9B86C', 8.5)
+        }
+        for (const road of meta.majorRoads) {
+          drawBandPolyline(bandCtx, road, '#FEF08A', 6.0)
         }
       } else if (payload && payload.map && Array.isArray(payload.map.roads)) {
         for (const road of payload.map.roads) {
-          drawBandPolyline(bandCtx, road, '#64748B', 3.5)
+          drawBandPolyline(bandCtx, road, '#CBD5E1', 6.0)
+          drawBandPolyline(bandCtx, road, '#FFFFFF', 4.0)
         }
       }
 
-      // 4. Active Google Blue Route (outer casing + bright core + directional ticks)
+      // 4. Active Google Blue Route (deep blue casing + vivid bright Google Blue core)
       if (payload && payload.map && payload.map.route && payload.map.route.length >= 2) {
-        drawBandPolyline(bandCtx, payload.map.route, '#1D4ED8', 8.5)
-        drawBandPolyline(bandCtx, payload.map.route, '#4285F4', 5.2)
+        drawBandPolyline(bandCtx, payload.map.route, '#174EA6', 9.5)
+        drawBandPolyline(bandCtx, payload.map.route, '#1A73E8', 6.0)
       }
 
-      // 5. Projected Vietnam Traffic Camera & Sign Pins moving live on the Watch map
+      // 5. Projected Vietnam Traffic Camera & Sign Pins on Watch map
       for (const rec of VN_ALERTS) {
         const dist = haversineMeters(meta.originLat, meta.originLon, rec.lat, rec.lon)
         if (dist > 480) continue
         const [px, py] = projectGeoPoint(rec.lat, rec.lon, meta.originLat, meta.originLon, meta.headingDeg, meta.pxPerMeter)
-        if (px < 8 || px > CANVAS_W - 8 || py < 40 || py > CANVAS_H - 8) continue
+        if (px < 10 || px > CANVAS_W - 10 || py < 38 || py > CANVAS_H - 54) continue
         const isCam = rec.type === 'speed_cam' || rec.type === 'red_light_cam'
         bandCtx.beginPath()
         bandCtx.fillStyle = '#FFFFFF'
-        bandCtx.arc(px, py, 8.5, 0, Math.PI * 2)
+        bandCtx.arc(px, py, 9, 0, Math.PI * 2)
         bandCtx.fill()
         bandCtx.beginPath()
-        bandCtx.fillStyle = isCam ? '#DC2626' : '#F59E0B'
-        bandCtx.arc(px, py, 6.8, 0, Math.PI * 2)
+        bandCtx.fillStyle = isCam ? '#DC2626' : '#D97706'
+        bandCtx.arc(px, py, 7.2, 0, Math.PI * 2)
         bandCtx.fill()
         bandCtx.fillStyle = '#FFFFFF'
-        bandCtx.font = 'bold 9px Inter, sans-serif'
+        bandCtx.font = 'bold 9.5px Inter, sans-serif'
         bandCtx.textAlign = 'center'
-        bandCtx.fillText(isCam ? 'C' : '!', px, py + 3.2)
+        bandCtx.fillText(isCam ? 'C' : '!', px, py + 3.4)
         bandCtx.textAlign = 'left'
       }
 
-      // 6. Projected Destination Red Pin on Watch map when within range
+      // 6. Projected Destination Red Pin on Watch map
       if (state.destCoords) {
         const [dx, dy] = projectGeoPoint(state.destCoords[0], state.destCoords[1], meta.originLat, meta.originLon, meta.headingDeg, meta.pxPerMeter)
-        if (dx >= 6 && dx <= CANVAS_W - 6 && dy >= 38 && dy <= CANVAS_H - 6) {
+        if (dx >= 8 && dx <= CANVAS_W - 8 && dy >= 38 && dy <= CANVAS_H - 52) {
           bandCtx.beginPath()
           bandCtx.fillStyle = '#EA4335'
-          bandCtx.arc(dx, dy - 6, 6, 0, Math.PI * 2)
+          bandCtx.arc(dx, dy - 6, 7, 0, Math.PI * 2)
           bandCtx.fill()
           bandCtx.beginPath()
           bandCtx.fillStyle = '#FFFFFF'
-          bandCtx.arc(dx, dy - 6, 2.3, 0, Math.PI * 2)
+          bandCtx.arc(dx, dy - 6, 2.6, 0, Math.PI * 2)
           bandCtx.fill()
         }
       }
 
-      // 7. Subtle range halo + Vehicle Heading-Up Chevron fixed at (96, 200)
+      // 7. Google Maps Daylight Vehicle Chevron (white circle + vivid blue arrow at (96, 240))
       bandCtx.beginPath()
-      bandCtx.strokeStyle = 'rgba(56, 189, 248, 0.28)'
-      bandCtx.lineWidth = 1.2
-      bandCtx.arc(VEHICLE_X, VEHICLE_Y, 26, 0, Math.PI * 2)
-      bandCtx.stroke()
+      bandCtx.fillStyle = 'rgba(26, 115, 232, 0.16)'
+      bandCtx.arc(VEHICLE_X, VEHICLE_Y, 24, 0, Math.PI * 2)
+      bandCtx.fill()
 
       bandCtx.beginPath()
       bandCtx.fillStyle = '#FFFFFF'
-      bandCtx.strokeStyle = '#38BDF8'
-      bandCtx.lineWidth = 2
-      bandCtx.moveTo(VEHICLE_X, VEHICLE_Y - 12)
-      bandCtx.lineTo(VEHICLE_X + 9, VEHICLE_Y + 9)
-      bandCtx.lineTo(VEHICLE_X, VEHICLE_Y + 4)
-      bandCtx.lineTo(VEHICLE_X - 9, VEHICLE_Y + 9)
-      bandCtx.closePath()
+      bandCtx.strokeStyle = '#94A3B8'
+      bandCtx.lineWidth = 1.2
+      bandCtx.arc(VEHICLE_X, VEHICLE_Y, 13.5, 0, Math.PI * 2)
       bandCtx.fill()
       bandCtx.stroke()
 
-      // 8. Safe Top Alert Overlay (compact pill near y=6..34, never obscures vehicle chevron)
+      bandCtx.beginPath()
+      bandCtx.fillStyle = '#1A73E8'
+      bandCtx.moveTo(VEHICLE_X, VEHICLE_Y - 10)
+      bandCtx.lineTo(VEHICLE_X + 8, VEHICLE_Y + 8)
+      bandCtx.lineTo(VEHICLE_X, VEHICLE_Y + 3)
+      bandCtx.lineTo(VEHICLE_X - 8, VEHICLE_Y + 8)
+      bandCtx.closePath()
+      bandCtx.fill()
+
+      // 8. Safe Compact Top Alert Pill (y=6..32, never obscures vehicle chevron)
       if (payload && payload.alert) {
         const isCritical = payload.alert.type === 'speed_cam' || payload.alert.type === 'red_light_cam' || payload.alert.type === 'overspeed'
         bandCtx.fillStyle = isCritical ? '#DC2626' : '#D97706'
-        bandCtx.fillRect(8, 6, CANVAS_W - 16, 28)
+        bandCtx.fillRect(8, 6, CANVAS_W - 16, 26)
         bandCtx.fillStyle = '#FFFFFF'
-        bandCtx.font = 'bold 11.5px Inter, sans-serif'
+        bandCtx.font = 'bold 11px Inter, sans-serif'
         const base = ALERT_LABELS[payload.alert.type] || payload.alert.type
         const valStr = payload.alert.val > 0 ? ` ${payload.alert.val}` : ''
         const distStr = payload.alert.dist > 0 ? ` • ${payload.alert.dist}m` : ''
-        bandCtx.fillText(`${base}${valStr}${distStr}`.slice(0, 23), 14, 24)
+        bandCtx.fillText(`${base}${valStr}${distStr}`.slice(0, 23), 14, 23)
       }
     }
 
@@ -1772,19 +1811,19 @@
       }
 
       document.getElementById('bandSpeedVal').textContent = payload.spd
-      document.getElementById('bandSpeedVal').classList.toggle('over', isOver)
+      document.getElementById('bandSpeedPill').classList.toggle('over', isOver)
       const bandLim = document.getElementById('bandLimitCircle')
       bandLim.textContent = payload.lim
       bandLim.classList.toggle('visible', payload.lim > 0)
 
       const bandNavBox = document.getElementById('bandNavBox')
       if (payload.nav) {
-        bandNavBox.style.visibility = 'visible'
+        bandNavBox.classList.add('active')
         document.getElementById('bandNavArrow').textContent = DIRECTION_GLYPHS[payload.nav.dir] || '↑'
         document.getElementById('bandNavDist').textContent = payload.nav.dist >= 1000 ? `${(payload.nav.dist / 1000).toFixed(1)}km` : `${payload.nav.dist}m`
         document.getElementById('bandNavRoad').textContent = payload.nav.road
       } else {
-        bandNavBox.style.visibility = 'hidden'
+        bandNavBox.classList.remove('active')
       }
 
       const hapticKey = payload.alert
@@ -1957,11 +1996,12 @@
       drawPhoneRoute([])
       setDestMarker(null)
       document.getElementById('phoneAlertBanner').className = 'phone-alert-banner'
-      document.getElementById('bandNavBox').style.visibility = 'hidden'
+      document.getElementById('bandNavBox').classList.remove('active')
       document.getElementById('phoneSpeedNum').textContent = '0'
       document.getElementById('phoneSpeedPill').classList.remove('overspeed')
       document.getElementById('bandSpeedVal').textContent = '0'
-      document.getElementById('bandSpeedVal').classList.remove('over')
+      document.getElementById('bandSpeedPill').classList.remove('over')
+      document.getElementById('bandFooterText').textContent = ''
       updateSheetMode('idle')
       renderInitialIdleWatchMap()
     }
@@ -1969,11 +2009,21 @@
     document.getElementById('cancelPreviewBtn').addEventListener('click', resetToIdle)
     document.getElementById('exitNavBtn').addEventListener('click', resetToIdle)
 
+    function updateBandClock() {
+      const now = new Date()
+      const h = String(now.getHours()).padStart(2, '0')
+      const m = String(now.getMinutes()).padStart(2, '0')
+      document.getElementById('bandClockText').textContent = `${h}:${m}`
+    }
+
     function sendTestPing() {
       wakeBandScreen('Nhận Ping từ điện thoại')
       triggerBandVibrate('📳 Connected! ACK RTT = 24 ms (64 bytes)')
-      document.getElementById('bandStatusText').textContent = 'Connected'
-      document.getElementById('bandFooterText').textContent = 'Ping OK • 24ms'
+      document.getElementById('bandConnDot').style.background = '#16a34a'
+      const footerEl = document.getElementById('bandFooterText')
+      footerEl.textContent = 'Ping OK • 24ms'
+      clearTimeout(footerEl._t)
+      footerEl._t = setTimeout(() => { footerEl.textContent = '' }, 2600)
       const pingJson = JSON.stringify({ ts: Date.now(), ping: true, spd: 0, lim: 0, nav: null, alert: null, map: null }, null, 2)
       document.getElementById('jsonPreview').textContent = pingJson
       document.getElementById('metricBytes').textContent = `${new TextEncoder().encode(pingJson).length} / 1536 B`
@@ -2022,7 +2072,9 @@
       })
     })
 
-    // Initial render with surrounding District 1 streets immediately visible on Watch canvas too!
+    // Live mini digital clock + initial District 1 watch vector map
+    updateBandClock()
+    setInterval(updateBandClock, 15000)
     renderInitialIdleWatchMap()
   </script>
 </body>

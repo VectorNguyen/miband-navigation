@@ -89,10 +89,10 @@ Bố cục theo chiều dọc màn hình viên thuốc, chừa vùng an toàn bo
 
 | Vùng màn hình | Khoảng tọa độ Y (dự kiến) | Nội dung hiển thị |
 | :--- | :--- | :--- |
-| **Safe Top** | `0 .. 35` | Trống (tránh phần bo tròn đỉnh màn hình `[UNVERIFIED]`) |
-| **HUD Dẫn đường & Tốc độ** | `36 .. 169` | - Dòng trên: Biểu tượng mũi tên rẽ lớn + khoảng cách (`200 m`) + tên đường rút gọn (1 dòng).<br>- Dòng dưới: Tốc độ hiện tại (`spd`) cỡ chữ lớn đậm (đổi đỏ khi quá tốc độ) + biển tròn viền đỏ nền trắng hiển thị `lim` (kiểu biển báo VN). |
-| **Khung Bản đồ Vector (`<canvas>`)** | `170 .. 453` | Kích thước vẽ `192 × 284` px, nền `#000000`, chế độ **Heading-Up**:<br>- **Đường nhánh/phố (`roads`):** màu xám trung tính `#64748B`, nét `2–3 px`.<br>- **Tuyến đường đang đi (`route`):** viền `#1D4ED8` (`7 px`) + lõi xanh dương Google Maps `#4285F4` (`5 px`).<br>- **Biểu tượng vị trí xe:** Mũi tên/chevron trắng viền xanh đặt cố định tại `(x = 96, y = 370)` (~70% chiều cao khung map) để ưu tiên tầm nhìn xa phía trước.<br>- **Cảnh báo nổi (Phase 4):** Huy hiệu/banner cảnh báo camera hoặc biển báo xuất hiện ở mép trên khung map (không che mũi tên vị trí xe). |
-| **Safe Bottom** | `454 .. 489` | Trống / chỉ báo trạng thái kết nối nhỏ (tránh bo tròn đáy màn hình `[UNVERIFIED]`) |
+| **Safe Top** | `0 .. 35` | Đồng hồ số mini `HH:MM` kèm chấm trạng thái kết nối nhỏ (bỏ chữ `Connected` để tối giản, tránh bo tròn đỉnh `[UNVERIFIED]`) |
+| **Thanh chỉ hướng gọn** | `36 .. 85` | Chỉ xuất hiện khi đang dẫn đường: mũi tên rẽ + khoảng cách (`180m`) + tên đường rút gọn 1 dòng. Khi chỉ xem bản đồ nền sẽ ẩn hoàn toàn để mở rộng diện tích map. |
+| **Khung Bản đồ Vector (`<canvas>`)** | `86 .. 453` | Kích thước vẽ `192 × 368` px, **nền trắng sáng ngoài trời (Daylight White `#F1F3F4` / `#FFFFFF`)**, chế độ **Heading-Up**:<br>- **Đường phố (`roads`):** thân trắng `#FFFFFF` có viền xám `#CBD5E1` sắc nét giống Google Maps ban ngày.<br>- **Tuyến đường đang đi (`route`):** viền `#174EA6` (`8 px`) + lõi xanh dương Google Maps `#1A73E8` (`5 px`).<br>- **Biểu tượng vị trí xe:** Đĩa tròn trắng có viền xanh và mũi tên chỉ hướng tại `(x = 96, y = 240)` để tối ưu tầm nhìn xa phía trước.<br>- **Góc dưới bản đồ:** Hộp tốc độ gọn bên trái (đổi đỏ khi quá tốc độ) và biển tròn giới hạn tốc độ viền đỏ VN (`lim`) bên phải.<br>- **Cảnh báo nổi (Phase 4):** Huy hiệu cảnh báo camera/biển báo xuất hiện ở mép trên khung map. |
+| **Safe Bottom** | `454 .. 489` | Trống tối giản (chỉ hiện nút `Reconnect` khi mất kết nối, tránh bo tròn đáy màn hình `[UNVERIFIED]`) |
 
 **Cơ chế Auto-Zoom theo tốc độ (thực hiện trên Android trước khi chiếu pixel):**
 - `spd < 30 km/h`: tầm nhìn phía trước `~150 m` (phóng to rõ ngã ba/ngã tư nội đô).
@@ -147,7 +147,7 @@ Mọi gói dữ liệu điều hướng gửi từ Android sang Mi Band 9 là ch
 | `alert.type` | `String` | Khi `alert != null` | Enum chuẩn: `overspeed`, `speed_cam`, `red_light_cam`, `no_left`, `no_right`, `no_uturn`, `one_way`, `speed_limit`, `rail_crossing`, `school_zone`. |
 | `alert.dist` | `Int` | Khi `alert != null` | Khoảng cách tới biển báo/camera tính bằng **mét** (`0` nếu là cảnh báo `overspeed`). |
 | `alert.val` | `Int` | Khi `alert != null` | Giá trị số đi kèm (VD: `50` cho giới hạn 50 km/h, `0` nếu loại biển không có giá trị số). |
-| `map` | `Object \| null` | Có | `null` ở Phase 1–2; bắt buộc có ở Phase 3–4. Hệ tọa độ **cục bộ trong khung `<canvas>`** (`x ∈ [0..191]`, `y ∈ [0..283]`, làm tròn số nguyên để tiết kiệm byte). |
+| `map` | `Object \| null` | Có | `null` ở Phase 1–2; bắt buộc có ở Phase 3–4. Hệ tọa độ **cục bộ trong khung `<canvas>`** (`x ∈ [0..191]`, `y ∈ [0..367]`, làm tròn số nguyên để tiết kiệm byte). |
 | `map.route` | `Array<[Int, Int]>` | Khi `map != null` | Chuỗi đỉnh polyline tuyến đường đang đi (OSRM). Mảng rỗng `[]` nếu người dùng không chia sẻ điểm đến. |
 | `map.roads` | `Array<Array<[Int, Int]>>` | Khi `map != null` | Mảng các đoạn đường phố xung quanh đã cắt gọn theo viewport và rút gọn bằng Douglas-Peucker. |
 

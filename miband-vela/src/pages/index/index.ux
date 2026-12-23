@@ -1,40 +1,40 @@
 <template>
-  <!-- Xiaomi Smart Band 9 (192x490) Pill-Shaped AMOLED Layout (Pure Black #000000) -->
+  <!-- Daylight White Minimalist Navigation Layout (192x490) for Outdoor Visibility -->
   <div class="root" onclick="handleUserInteraction">
-    <!-- Top Pill Safe Area (36px) [UNVERIFIED] -->
+    <!-- Top Pill Safe Area (36px): Minimalist Digital Clock (No "Connected" clutter) [UNVERIFIED] -->
     <div class="safe-top">
-      <text class="status-dot" style="color: {{ statusColor }};">{{ statusText }}</text>
-    </div>
-
-    <!-- HUD Region (y: 36..169): Turn Instruction + Speed + Speed Limit Sign -->
-    <div class="hud-container">
-      <!-- Turn-by-Turn Banner (auto-hides when Google Maps is not navigating per AC-206) -->
-      <div class="nav-banner" if="{{ hasNavigation }}">
-        <text class="nav-arrow">{{ navGlyph }}</text>
-        <div class="nav-meta">
-          <text class="nav-dist">{{ navDistanceText }}</text>
-          <text class="nav-road">{{ navRoadText }}</text>
-        </div>
-      </div>
-
-      <!-- Speedometer + Vietnam Red-Bordered Speed Limit Circle -->
-      <div class="speed-row">
-        <div class="speed-group">
-          <text class="speed-value" style="color: {{ speedColor }};">{{ speedText }}</text>
-          <text class="speed-unit">km/h</text>
-        </div>
-        <div class="limit-badge" if="{{ hasSpeedLimit }}">
-          <text class="limit-text">{{ speedLimitText }}</text>
-        </div>
+      <div class="clock-row">
+        <div class="conn-dot" style="background-color: {{ dotColor }};"></div>
+        <text class="clock-text">{{ clockText }}</text>
       </div>
     </div>
 
-    <!-- Center/Bottom Vector Map Canvas (192 x 284, Google Maps Dark Mode) -->
-    <div class="map-container">
+    <!-- Compact Top Turn Strip (46px, visible only while navigating) -->
+    <div class="nav-strip" if="{{ hasNavigation }}">
+      <text class="nav-arrow">{{ navGlyph }}</text>
+      <div class="nav-meta">
+        <text class="nav-dist">{{ navDistanceText }}</text>
+        <text class="nav-road">{{ navRoadText }}</text>
+      </div>
+    </div>
+
+    <!-- Expanded Daylight White Vector Map Canvas + Floating Speed & Speed Limit Sign -->
+    <div class="map-wrapper">
       <canvas id="mapCanvas" class="map-canvas"></canvas>
+
+      <!-- Floating Bottom-Left Compact Speed Pill -->
+      <div class="speed-pill" style="background-color: {{ speedBgColor }};">
+        <text class="speed-value" style="color: {{ speedTextColor }};">{{ speedText }}</text>
+        <text class="speed-unit" style="color: {{ speedUnitColor }};">km/h</text>
+      </div>
+
+      <!-- Floating Bottom-Right Vietnam Red-Bordered Speed Limit Circle -->
+      <div class="limit-badge" if="{{ hasSpeedLimit }}">
+        <text class="limit-text">{{ speedLimitText }}</text>
+      </div>
     </div>
 
-    <!-- Bottom Pill Safe Area (36px) [UNVERIFIED] + Manual Reconnect when Disconnected -->
+    <!-- Bottom Pill Safe Area (36px) [UNVERIFIED] -->
     <div class="safe-bottom">
       <text class="reconnect-btn" if="{{ isDisconnected }}" onclick="handleReconnect">
         Reconnect
@@ -51,48 +51,59 @@ import { HapticAlertController } from '../../services/hapticController'
 import { InterconnectClient } from '../../services/interconnectClient'
 import mapRenderer from '../../render/mapCanvasRenderer'
 
+function formatClockHHMM(date) {
+  const h = String(date.getHours()).padStart(2, '0')
+  const m = String(date.getMinutes()).padStart(2, '0')
+  return `${h}:${m}`
+}
+
 export default {
   private: {
-    statusText: 'Waiting...',
-    statusColor: '#94A3B8',
+    clockText: '00:00',
+    dotColor: '#94A3B8',
     isDisconnected: false,
     speedText: '0',
-    speedColor: '#FFFFFF',
+    speedBgColor: '#FFFFFF',
+    speedTextColor: '#0F172A',
+    speedUnitColor: '#64748B',
     hasSpeedLimit: false,
     speedLimitText: '',
     hasNavigation: false,
     navGlyph: '•',
     navDistanceText: '',
     navRoadText: '',
-    footerInfo: '30s Auto-Sleep',
-    pingCount: 0
+    footerInfo: ''
   },
 
   onInit() {
     this.latestPayload = null
     this.canvasCtx = null
+    this.clockText = formatClockHHMM(new Date())
+    this.clockTimerId = setInterval(() => {
+      this.clockText = formatClockHHMM(new Date())
+    }, 15000)
 
     this.haptics = new HapticAlertController()
     this.screenPower = new ScreenPowerManager({
       timeoutMs: 30000,
       onWakeRedrawRequested: () => {
+        this.clockText = formatClockHHMM(new Date())
         this.drawLatestMapFrame()
       }
     })
 
     this.interconnect = new InterconnectClient({
       onStateChange: (stateLabel, errorHint) => {
-        this.statusText = stateLabel
         this.isDisconnected = stateLabel === 'Disconnected'
         if (stateLabel === 'Connected') {
-          this.statusColor = '#22C55E'
-          this.footerInfo = '30s Auto-Sleep'
+          this.dotColor = '#16A34A'
+          this.footerInfo = ''
         } else if (stateLabel === 'Disconnected') {
-          this.statusColor = '#EF4444'
-          this.footerInfo = errorHint || 'Disconnected'
+          this.dotColor = '#DC2626'
+          this.footerInfo = errorHint || 'Offline'
         } else {
-          this.statusColor = '#FACC15'
-          this.footerInfo = errorHint || 'Waiting S23...'
+          this.dotColor = '#D97706'
+          this.footerInfo = ''
         }
       },
       onMessage: (rawMessage) => {
@@ -112,23 +123,24 @@ export default {
   },
 
   onShow() {
-    // User raised wrist or opened app: wake 30s timer and immediately draw latest cached frame (AC-207).
     this.screenPower.onScreenShow()
   },
 
   onHide() {
-    // Screen turned off: release keepScreenOn and pause canvas redraws to save battery (AC-207).
     this.screenPower.onScreenHide()
   },
 
   onDestroy() {
+    if (this.clockTimerId) {
+      clearInterval(this.clockTimerId)
+      this.clockTimerId = null
+    }
     this.screenPower.destroy()
     this.haptics.destroy()
     this.interconnect.destroy()
   },
 
   handleUserInteraction() {
-    // Tapping anywhere resets the 30-second awake window like standard Mi Band interaction (AC-207).
     this.screenPower.onUserTouch()
   },
 
@@ -145,24 +157,23 @@ export default {
     this.latestPayload = parsed
 
     if (parsed.isPing) {
-      this.pingCount += 1
-      this.statusText = 'Connected'
-      this.statusColor = '#22C55E'
+      this.dotColor = '#16A34A'
       this.isDisconnected = false
-      this.footerInfo = `Ping #${this.pingCount}`
       this.haptics.vibrateConnectedConfirm()
       this.interconnect.sendJson(protocol.buildAckJson(parsed.ts))
       this.screenPower.onCriticalEvent()
       return
     }
 
-    // Update HUD fields (Phase 2 & 4)
-    this.statusText = 'Connected'
-    this.statusColor = '#22C55E'
+    this.dotColor = '#16A34A'
     this.isDisconnected = false
 
+    const over = protocol.isOverspeed(parsed.spd, parsed.lim)
     this.speedText = String(parsed.spd)
-    this.speedColor = protocol.isOverspeed(parsed.spd, parsed.lim) ? '#EF4444' : '#FFFFFF'
+    this.speedBgColor = over ? '#DC2626' : '#FFFFFF'
+    this.speedTextColor = over ? '#FFFFFF' : '#0F172A'
+    this.speedUnitColor = over ? '#FEE2E2' : '#64748B'
+
     this.hasSpeedLimit = parsed.lim > 0
     this.speedLimitText = parsed.lim > 0 ? String(parsed.lim) : ''
 
@@ -178,15 +189,12 @@ export default {
       this.navRoadText = ''
     }
 
-    // Extend 30s awake timer on critical new camera/overspeed/turn alert
     if (protocol.isCriticalWakeEvent(previous, parsed)) {
       this.screenPower.onCriticalEvent()
     }
 
-    // Distinct haptics for camera / overspeed / sign / upcoming turn (AC-406)
     this.haptics.evaluatePayload(parsed, Date.now())
 
-    // Draw <canvas> ONLY when screen is visible (event-driven 1-pass, zero wasted redraws while off)
     if (this.screenPower.shouldRenderCanvas()) {
       this.drawLatestMapFrame()
     }
@@ -203,7 +211,7 @@ export default {
 .root {
   width: 192px;
   height: 490px;
-  background-color: #000000;
+  background-color: #FFFFFF;
   flex-direction: column;
   align-items: center;
 }
@@ -211,92 +219,115 @@ export default {
 .safe-top {
   width: 192px;
   height: 36px;
+  background-color: #FFFFFF;
   justify-content: center;
   align-items: flex-end;
-  padding-bottom: 2px;
+  padding-bottom: 4px;
 }
 
-.status-dot {
-  font-size: 13px;
+.clock-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+
+.conn-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  margin-right: 5px;
+}
+
+.clock-text {
+  font-size: 14px;
   font-weight: bold;
+  color: #0F172A;
 }
 
-.hud-container {
-  width: 192px;
-  height: 134px;
+.nav-strip {
+  width: 158px;
+  height: 46px;
+  background-color: #0F766E;
+  border-radius: 12px;
   padding-left: 8px;
   padding-right: 8px;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.nav-banner {
-  width: 176px;
-  height: 58px;
-  background-color: #0F172A;
-  border-radius: 10px;
-  padding-left: 8px;
-  padding-right: 8px;
+  margin-bottom: 4px;
   flex-direction: row;
   align-items: center;
 }
 
 .nav-arrow {
-  width: 36px;
-  font-size: 28px;
+  width: 28px;
+  font-size: 24px;
   font-weight: bold;
-  color: #4285F4;
+  color: #FFFFFF;
   text-align: center;
 }
 
 .nav-meta {
   flex: 1;
   flex-direction: column;
-  padding-left: 6px;
+  padding-left: 4px;
 }
 
 .nav-dist {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: bold;
   color: #FFFFFF;
 }
 
 .nav-road {
-  font-size: 13px;
-  color: #CBD5E1;
+  font-size: 11px;
+  color: #E2E8F0;
   lines: 1;
   text-overflow: ellipsis;
 }
 
-.speed-row {
-  width: 176px;
-  height: 68px;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
+.map-wrapper {
+  width: 192px;
+  flex: 1;
+  position: relative;
+  background-color: #F1F3F4;
 }
 
-.speed-group {
+.map-canvas {
+  width: 192px;
+  height: 368px;
+}
+
+.speed-pill {
+  position: absolute;
+  left: 14px;
+  bottom: 16px;
+  padding-left: 8px;
+  padding-right: 8px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  border-radius: 10px;
+  border-width: 1px;
+  border-color: #CBD5E1;
   flex-direction: row;
   align-items: flex-end;
 }
 
 .speed-value {
-  font-size: 46px;
+  font-size: 22px;
   font-weight: bold;
 }
 
 .speed-unit {
-  font-size: 13px;
-  color: #94A3B8;
-  padding-left: 4px;
-  padding-bottom: 8px;
+  font-size: 9px;
+  padding-left: 2px;
+  padding-bottom: 3px;
 }
 
 .limit-badge {
-  width: 46px;
-  height: 46px;
-  border-radius: 23px;
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
   border-width: 4px;
   border-color: #DC2626;
   background-color: #FFFFFF;
@@ -305,38 +336,28 @@ export default {
 }
 
 .limit-text {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: bold;
   color: #000000;
-}
-
-.map-container {
-  width: 192px;
-  height: 284px;
-  background-color: #000000;
-}
-
-.map-canvas {
-  width: 192px;
-  height: 284px;
 }
 
 .safe-bottom {
   width: 192px;
   height: 36px;
+  background-color: #F1F3F4;
   justify-content: center;
   align-items: flex-start;
-  padding-top: 2px;
+  padding-top: 4px;
 }
 
 .reconnect-btn {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: bold;
-  color: #38BDF8;
+  color: #1A73E8;
 }
 
 .footer-meta {
-  font-size: 11px;
+  font-size: 10px;
   color: #64748B;
 }
 </style>

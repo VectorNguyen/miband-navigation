@@ -185,7 +185,7 @@ test('InterconnectClient transitions Waiting -> Connected -> Disconnected and sc
   client.destroy()
 })
 
-test('mapCanvasRenderer draws black AMOLED background, gray roads, blue Google route, chevron, and safe top alert (AC-306, AC-407)', () => {
+test('mapCanvasRenderer draws Daylight White background, crisp roads, blue Google route, chevron, and safe top alert (AC-306, AC-407)', () => {
   const ops = []
   const fakeCtx = {
     fillStyle: '',
@@ -229,23 +229,24 @@ test('mapCanvasRenderer draws black AMOLED background, gray roads, blue Google r
     alert: { type: 'speed_cam', dist: 200, val: 50 },
     map: {
       roads: [[[20, 120], [172, 120]]],
-      route: [[96, 200], [96, 80], [140, 40]]
+      route: [[96, 240], [96, 80], [140, 40]]
     }
   })
 
   assert.equal(ok, true)
-  // First fillRect is pure black AMOLED background
+  // First fillRect is Daylight White Google Maps ground
   assert.equal(ops[0].op, 'fillRect')
-  assert.equal(ops[0].fill, '#000000')
+  assert.equal(ops[0].fill, '#F1F3F4')
   assert.equal(ops[0].w, 192)
-  assert.equal(ops[0].h, 284)
+  assert.equal(ops[0].h, 368)
 
   const strokes = ops.filter((o) => o.op === 'stroke')
-  assert.ok(strokes.some((s) => s.color === '#64748B' && s.width === 3), 'Road stroke missing')
-  assert.ok(strokes.some((s) => s.color === '#1D4ED8' && s.width === 7), 'Route casing missing')
-  assert.ok(strokes.some((s) => s.color === '#4285F4' && s.width === 5), 'Google Blue route core missing')
+  assert.ok(strokes.some((s) => s.color === '#CBD5E1' && s.width === 6), 'Road casing missing')
+  assert.ok(strokes.some((s) => s.color === '#FFFFFF' && s.width === 4), 'Road white fill missing')
+  assert.ok(strokes.some((s) => s.color === '#174EA6' && s.width === 9), 'Route casing missing')
+  assert.ok(strokes.some((s) => s.color === '#1A73E8' && s.width === 5.5), 'Google Blue route core missing')
 
-  // Alert overlay sits near top edge (y < 45), well above vehicle chevron at y = 200
+  // Alert overlay sits near top edge (y < 45), well above vehicle chevron at y = 240
   const alertRect = ops.find((o) => o.op === 'fillRect' && o.fill === '#DC2626')
   assert.ok(alertRect && alertRect.y + alertRect.h < 60, 'Alert overlay must not obscure vehicle chevron')
 })
