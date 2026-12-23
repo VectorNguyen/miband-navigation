@@ -8,6 +8,7 @@
 
 **A personal sideloaded navigation system for Xiaomi Smart Band 9 (Vela OS) paired with an Android Kotlin companion. It projects a live Heading-Up vector street map, Google Maps turn-by-turn HUD, and Vietnam traffic camera / speed limit alerts over BLE in under 1.5 KB per frame — while keeping your phone cool in your pocket and auto-sleeping the band after 30 seconds.**
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-0EA5E9?style=for-the-badge&logo=githubpages&logoColor=white)](https://vectornguyen.github.io/miband-navigation/)
 [![CI](https://img.shields.io/github/actions/workflow/status/VectorNguyen/miband-navigation/ci.yml?style=for-the-badge&label=CI)](https://github.com/VectorNguyen/miband-navigation/actions/workflows/ci.yml)
 [![Android Kotlin](https://img.shields.io/badge/Android-Kotlin_+_Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](android-companion/)
 [![Xiaomi Vela OS](https://img.shields.io/badge/Xiaomi_Vela-Mi_Band_9_(192x490)-FF6900?style=for-the-badge&logo=xiaomi&logoColor=white)](miband-vela/)
@@ -15,11 +16,21 @@
 [![BLE Protocol](https://img.shields.io/badge/BLE_Payload-%3C_1.5_KB_JSON-0EA5E9?style=for-the-badge)](docs/SPEC.md)
 [![Tests](https://img.shields.io/badge/Tests-21_JUnit_+_6_Node-22C55E?style=for-the-badge)](#what-the-tests-caught)
 
-[The problem](#-the-problem) · [What it does](#-what-it-does) · [System architecture](#-system-architecture) · [What the tests caught](#-what-the-tests-caught) · [Getting started](#-getting-started)
+[**Try the Live Demo**](https://vectornguyen.github.io/miband-navigation/) · [The problem](#-the-problem) · [What it does](#-what-it-does) · [System architecture](#-system-architecture) · [What the tests caught](#-what-the-tests-caught) · [Getting started](#-getting-started)
 
 [Spec](docs/SPEC.md) · [Plan](docs/PLAN.md) · [Sideload Guide (AstroBox)](docs/SIDELOAD_GUIDE.md)
 
 </div>
+
+---
+
+## 🎮 Try the Live Demo in 10 seconds
+
+Open [**vectornguyen.github.io/miband-navigation**](https://vectornguyen.github.io/miband-navigation/) directly in your phone or desktop browser — no APK installation or GPS permissions needed.
+
+- Tap **"▶ Chạy thử Demo (Quận 1)"** to watch a live ride from Võ Văn Kiệt → Lê Lợi → Nguyễn Huệ with real-time Heading-Up map sync between the **Samsung S23 UI** and the **Xiaomi Smart Band 9 (`192×490`) `<canvas>` simulator**.
+- Type any Vietnam destination directly into the search bar (or tap anywhere on the map) to fetch a live **OSRM** blue route and preview turn-by-turn navigation without needing Google Maps Share.
+- Test **"📱 Tắt màn S23 (Bỏ túi)"** (phone screen off while Band 9 keeps receiving `< 1.5 KB` JSON frames) and **"🌙 Test ngủ 30s"** (30-second smart auto-sleep + tap/wrist-raise wake).
 
 ---
 
