@@ -6,6 +6,7 @@ miband-vela/sign/**/*.pem
 
 # Android / Gradle build outputs
 android-companion/.gradle/
+android-companion/.kotlin/
 android-companion/build/
 android-companion/app/build/
 android-companion/local.properties

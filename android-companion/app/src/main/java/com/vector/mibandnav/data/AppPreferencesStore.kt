@@ -39,6 +39,7 @@ data class TripRecord(
 )
 
 data class AppUserSettings(
+    val onboardingCompleted: Boolean = false,
     val vehicleMode: VehicleMode = VehicleMode.MOTORCYCLE,
     val themeMode: MapThemeMode = MapThemeMode.DAY,
     val wakeDurationSeconds: Int = 60,
@@ -91,6 +92,7 @@ class AppPreferencesStore(context: Context) {
 
     internal fun encodeSettings(s: AppUserSettings): String {
         val root = JSONObject()
+        root.put("onboardingCompleted", s.onboardingCompleted)
         root.put("vehicleMode", s.vehicleMode.name)
         root.put("themeMode", s.themeMode.name)
         root.put("wakeDurationSeconds", s.wakeDurationSeconds)
@@ -134,6 +136,7 @@ class AppPreferencesStore(context: Context) {
     internal fun decodeSettings(rawJson: String): AppUserSettings {
         val defaults = AppUserSettings()
         val root = JSONObject(rawJson)
+        val onboardingCompleted = root.optBoolean("onboardingCompleted", defaults.onboardingCompleted)
         val vehicleMode = runCatching {
             VehicleMode.valueOf(root.optString("vehicleMode", defaults.vehicleMode.name))
         }.getOrDefault(defaults.vehicleMode)
@@ -194,6 +197,7 @@ class AppPreferencesStore(context: Context) {
         }
 
         return AppUserSettings(
+            onboardingCompleted = onboardingCompleted,
             vehicleMode = vehicleMode,
             themeMode = themeMode,
             wakeDurationSeconds = wakeSec,

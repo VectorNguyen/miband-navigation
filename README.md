@@ -6,17 +6,17 @@
 
 ### Live Google Maps-style vector navigation on your wrist — without pulling out your phone.
 
-**A personal sideloaded navigation system combining a full-screen Android map companion with a Xiaomi Vela OS (`192×490`) smart band app. Search any destination in Vietnam directly in-app or share from Google Maps, follow live Heading-Up vector roads and speed camera alerts in under 1.5 KB per BLE frame, and let the watch screen auto-sleep after 30 seconds.**
+**A personal sideloaded navigation system combining a full-screen 4-tab Android map companion with a Xiaomi Vela OS (`192×490`) smart band app. Search any destination in Vietnam directly in-app or share from Google Maps, get Turn-by-Turn arrows, road speed limits & 300m camera alerts on a daylight-white wrist HUD, and set up permissions in 1 tap across Samsung, Xiaomi, OPPO, vivo & stock Android.**
 
+[![Download APK](https://img.shields.io/badge/Download_APK-v1.1.0_Direct-16A34A?style=for-the-badge&logo=android&logoColor=white)](https://github.com/VectorNguyen/miband-navigation/releases/latest)
 [![Live Demo](https://img.shields.io/badge/Try_Live_Demo-GitHub_Pages-0EA5E9?style=for-the-badge&logo=githubpages&logoColor=white)](https://vectornguyen.github.io/miband-navigation/)
 [![CI](https://img.shields.io/github/actions/workflow/status/VectorNguyen/miband-navigation/ci.yml?style=for-the-badge&label=CI)](https://github.com/VectorNguyen/miband-navigation/actions/workflows/ci.yml)
 [![Android Kotlin](https://img.shields.io/badge/Android-Kotlin_+_Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](android-companion/)
-[![Xiaomi Vela OS](https://img.shields.io/badge/Vela_OS-192x490_Canvas-FF6900?style=for-the-badge&logo=xiaomi&logoColor=white)](miband-vela/)
-[![OpenStreetMap](https://img.shields.io/badge/OSM_+_OSRM-Vector_Cache-7EBC6F?style=for-the-badge&logo=openstreetmap&logoColor=white)](android-companion/app/src/main/java/com/vector/mibandnav/map/)
+[![Xiaomi Vela OS](https://img.shields.io/badge/Vela_OS-192x490-FF6900?style=for-the-badge&logo=xiaomi&logoColor=white)](miband-vela/)
 [![BLE Budget](https://img.shields.io/badge/BLE_Payload-%3C_1.5_KB_JSON-10B981?style=for-the-badge)](docs/SPEC.md)
-[![Tests](https://img.shields.io/badge/Tests-21_JUnit_+_6_Node-22C55E?style=for-the-badge)](#-what-the-tests-caught)
+[![Tests](https://img.shields.io/badge/Tests-24_JUnit_+_6_Node-22C55E?style=for-the-badge)](#-what-the-tests-caught)
 
-[**Live Demo**](https://vectornguyen.github.io/miband-navigation/) · [Preview](#-interface-preview) · [The problem](#-the-problem) · [What it does](#-what-it-does) · [Architecture](#-system-architecture) · [What the tests caught](#-what-the-tests-caught) · [Getting started](#-getting-started)
+[**📥 Download APK (v1.1.0)**](https://github.com/VectorNguyen/miband-navigation/releases/latest) · [**🎮 Live Demo**](https://vectornguyen.github.io/miband-navigation/) · [Preview](#-interface-preview) · [What it does](#-what-it-does) · [Architecture](#-system-architecture) · [Getting started](#-getting-started)
 
 [Spec (AC-xxx)](docs/SPEC.md) · [Plan](docs/PLAN.md) · [Sideload Guide (AstroBox)](docs/SIDELOAD_GUIDE.md)
 
@@ -72,6 +72,8 @@ Navigating Vietnamese city streets on a motorbike or car usually forces an awkwa
 | Feature | Details |
 |---|---|
 | **Complete 4-Tab Phone App (`Bản đồ · Đã lưu · Hành trình · Cài đặt`)** | Interactive street map (`osmdroid` Day / Night / Auto modes), **Motorcycle vs Car** mode, **multi-route OSRM comparison** (tap to switch active route), 1-tap **Home / Work / Nearby Gas & Parking** shortcuts, **auto-saved Parked Vehicle pin**, and persistent **Trip History** with stats. |
+| **4-Step First-Run Setup Wizard & Multi-OEM Support** | Guides first-time setup with 1-tap Android permission popups (GPS, Bluetooth, Notifications, direct **Ignore Battery Optimizations** dialog, GPS Always) and auto-detects **Samsung (One UI)**, **Xiaomi/Redmi/POCO (HyperOS/MIUI)**, **OPPO/Realme/OnePlus (ColorOS/OxygenOS)**, **vivo/iQOO (FuntouchOS/OriginOS)**, and stock Android to open brand-specific Autostart/anti-kill settings. |
+| **Built-in In-App APK Updater** | Checks GitHub Releases (`releases/latest`) directly from **Settings**, downloads the new APK signed with one permanent certificate, and launches Android's in-place update prompt without uninstalling or losing saved places. |
 | **Settings & Anti-Kill Background Diagnostics** | Configure watch wake duration (`30s / 1m / 2m / Always On`), **directional Left/Right/U-turn vibration patterns**, Day/Night/Auto theme, and check real Android background health (**GPS Always**, **Notification Listener**, **Battery Optimization Exemption**, **Foreground Service**) in one place. |
 | **Daylight White Turn-by-Turn Watch HUD (`192×490`)** | Distraction-free white daylight screen built for direct sunlight: minimalist top digital clock (`HH:MM`), extra-large intuitive SVG turn arrow card (turns orange + vibrates within **100 m** of a turn), bold distance & 2-line street name, and a fixed bottom VietMap-style cluster for the **road speed limit** sign (`60`, `50`, `80`...) and forward **camera/warning badge** with zero top-bar jumping. |
 | **Bilingual Google Maps Bridge (Optional)** | Search & navigate directly inside MiBandNav with zero Google Maps dependency — or run Google Maps alongside it (or tap **Share → MiBandNav**) to extract Vietnamese & English turn instructions via `NotificationListenerService`. |
@@ -100,9 +102,9 @@ All compute runs on the Android phone (**Thin Client** architecture). Zero PNG o
                                                                                   ▼
                                                                 [Vela Quick App — 192×490 AMOLED]
                                                                 ├── @system.interconnect (Reconnect Backoff)
-                                                                ├── <canvas> 1-Pass Renderer (#000 Black)
-                                                                ├── ScreenPowerManager (30s Auto-Sleep)
-                                                                └── @system.vibrator (Distinct Alert Haptics)
+                                                                ├── Daylight White Turn-by-Turn HUD + Signs
+                                                                ├── ScreenPowerManager (60s Auto-Sleep)
+                                                                └── @system.vibrator (Directional Haptics)
 ```
 
 ### Engineering highlights
@@ -118,7 +120,7 @@ All compute runs on the Android phone (**Thin Client** architecture). Zero PNG o
 
 ## 🧪 What the tests caught
 
-Core navigation, projection, alert filtering, power management, and canvas rendering logic is covered by **21 Android JUnit tests** + **6 Node tests** (verified on every push by GitHub Actions CI + `apksigner` SHA-256 verification). Automated testing caught and fixed four real bugs:
+Core navigation, projection, alert filtering, OEM detection, release updater, power management, and rendering logic is covered by **24 Android JUnit tests** + **6 Node tests** (verified on every push by GitHub Actions CI + `apksigner` SHA-256 verification). Automated testing caught and fixed four real bugs:
 
 1. **First vibration suppressed on low uptime clocks:** `HapticAlertController` initialized `lastCameraBuzzMs = 0`, causing the first camera buzz to be skipped by the 15-second cooldown whenever timestamps started below `15000 ms`. Fixed by initializing cooldown trackers to `-Infinity`.
 2. **Vietnamese roundabout & arrival parsing edge cases:** In `GoogleMapsNotificationParser`, `"Vào vòng xuyến, đi theo lối ra thứ 2 vào Cách Mạng Tháng 8"` matched the first `"vào"` instead of the final road preposition, and `"Đã đến đích"` matched `"đến"` ahead of the destination name. Fixed by matching the last road preposition and excluding `"đến"` from road prefixes.
@@ -143,14 +145,16 @@ Core navigation, projection, alert filtering, power management, and canvas rende
 │   └── sync_signing_keys.sh    # Shared .jks -> private.pem / certificate.pem + SHA-256 check
 ├── data/
 │   └── vn_alerts_sample.geojson # Vietnam traffic cameras & road signs sample dataset
-├── android-companion/          # Kotlin Foreground Service, OSM/OSRM, Vector Projector & Compose Map UI
+├── android-companion/          # Kotlin Foreground Service, Setup Wizard, Multi-OEM, In-App Updater & Compose UI
 └── miband-vela/                # Xiaomi Vela JS Quick App (.rpk) + Node test suite
 ```
 
-### Option A — Download pre-built Android APK from GitHub Actions (No PC required)
+### Option A — 1-Tap Direct APK Download from GitHub Releases (No PC, no unzip)
 
-1. Open the [**CI & Build APKs**](https://github.com/VectorNguyen/miband-navigation/actions/workflows/ci.yml) workflow tab and select the latest green run.
-2. Download the **`mibandnav-android-apks`** artifact, extract it, and install `app-release.apk` on your Android phone.
+1. Open [**Latest Release (`v1.1.0`)**](https://github.com/VectorNguyen/miband-navigation/releases/latest) on your Android phone and tap **`MiBandNav-v1.1.0-release.apk`**.
+2. Tap the downloaded APK to install (if prompted, enable *Install unknown apps* for your browser).
+3. Launch **MiBandNav** — the built-in **4-Step Setup Wizard** automatically pops up system dialogs for GPS, Bluetooth, Notifications, and 1-tap Battery Optimization exemption tailored to your phone brand.
+4. For future releases, open **⚙️ Cài đặt → Kiểm tra cập nhật APK** inside the app to update in-place without uninstalling!
 
 ### Option B — Build & test locally
 
@@ -158,7 +162,7 @@ Core navigation, projection, alert filtering, power management, and canvas rende
 # 1. Generate & verify shared signing keys (.jks <-> .pem)
 bash scripts/sync_signing_keys.sh
 
-# 2. Run 21 Android JUnit tests & build signed Debug + Release APKs
+# 2. Run 24 Android JUnit tests & build signed Debug + Release APKs
 cd android-companion
 gradle testDebugUnitTest assembleDebug assembleRelease --no-daemon
 

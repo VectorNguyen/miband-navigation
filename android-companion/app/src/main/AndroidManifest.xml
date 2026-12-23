@@ -11,16 +11,19 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
 
-    <!-- GPS permissions for speed, heading, map projection, and alert scanning -->
+    <!-- GPS permissions for speed, heading, map projection, and screen-off background navigation -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
-    <!-- Foreground Service & notifications for screen-off background navigation -->
+    <!-- Foreground Service, notifications & 1-tap battery optimization exemption (sideload) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
-    <!-- Network permissions for OSM Overpass tile cache & OSRM routing -->
+    <!-- Network permissions for OSM Overpass tile cache, OSRM routing & GitHub Releases updater -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
@@ -56,6 +59,17 @@
                 <data android:scheme="geo" />
             </intent-filter>
         </activity>
+
+        <!-- FileProvider for secure In-App APK updates from GitHub Releases -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <!-- Background Navigation Foreground Service (AC-201) -->
         <service

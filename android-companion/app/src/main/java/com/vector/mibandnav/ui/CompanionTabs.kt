@@ -433,6 +433,9 @@ fun SettingsDiagnosticsTab(
     telemetry: CompanionTelemetrySnapshot,
     settings: AppUserSettings,
     health: BackgroundHealthStatus,
+    oemBrand: com.vector.mibandnav.system.PhoneOemBrand,
+    updateStatusText: String,
+    isCheckingUpdate: Boolean,
     darkMode: Boolean,
     onUpdateSettings: (AppUserSettings) -> Unit,
     onSelectTransportMode: (TransportMode) -> Unit,
@@ -443,7 +446,10 @@ fun SettingsDiagnosticsTab(
     onToggleAsciiFallback: (Boolean) -> Unit,
     onRequestLocationPermission: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
-    onOpenBatteryOptimizationSettings: () -> Unit
+    onOpenBatteryOptimizationSettings: () -> Unit,
+    onOpenOemAutostartSettings: () -> Unit,
+    onReopenSetupWizard: () -> Unit,
+    onCheckAppUpdate: () -> Unit
 ) {
     val bg = if (darkMode) Color(0xFF0B1120) else Color(0xFFF1F5F9)
     val cardBg = if (darkMode) Color(0xFF131926) else Color.White
@@ -459,7 +465,7 @@ fun SettingsDiagnosticsTab(
     ) {
         TabTopHeader(
             title = "Cài đặt & Chẩn đoán",
-            subtitle = "Tùy chỉnh đồng hồ & kiểm tra quyền chạy nền chống tắt app",
+            subtitle = "Hãng máy: ${oemBrand.displayName} (${oemBrand.skinName})",
             cardBg = cardBg,
             primary = primary,
             secondary = secondary
@@ -625,7 +631,7 @@ fun SettingsDiagnosticsTab(
                 }
             }
 
-            // 3. Background Permissions & Anti-Kill Diagnostics Checklist
+            // 3. Background Permissions & Multi-Brand Anti-Kill Diagnostics Checklist
             item {
                 Card(
                     shape = RoundedCornerShape(16.dp),
@@ -633,7 +639,7 @@ fun SettingsDiagnosticsTab(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SectionHeading("Kiểm tra quyền & Chống bóp nền", secondary)
+                        SectionHeading("Kiểm tra quyền & Chống bóp nền (${oemBrand.displayName})", secondary)
                         HealthDiagnosticRow(
                             title = "Vị trí GPS chính xác",
                             subtitle = "Định vị liên tục khi tắt màn hình bỏ túi",
@@ -651,8 +657,8 @@ fun SettingsDiagnosticsTab(
                             onFixClick = onOpenNotificationSettings
                         )
                         HealthDiagnosticRow(
-                            title = "Tắt tối ưu pin chạy nền",
-                            subtitle = "Ngăn hệ thống tự ngắt app khi chạy nền lâu",
+                            title = "Tắt tối ưu pin chạy nền (1 chạm)",
+                            subtitle = "Ngăn ${oemBrand.skinName} tự ngắt app khi bỏ túi",
                             isOk = health.isBatteryUnrestricted,
                             primary = primary,
                             secondary = secondary,
@@ -666,11 +672,30 @@ fun SettingsDiagnosticsTab(
                             secondary = secondary,
                             onFixClick = onStartService
                         )
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(
+                                onClick = onReopenSetupWizard,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Mở Setup Wizard", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                            if (oemBrand.hasExtraAutostartMenu) {
+                                OutlinedButton(
+                                    onClick = onOpenOemAutostartSettings,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Tự khởi chạy", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            // 4. Advanced Transport & Alert DB
+            // 4. In-App Updater, Transport & Alert DB
             item {
                 Card(
                     shape = RoundedCornerShape(16.dp),
@@ -678,7 +703,28 @@ fun SettingsDiagnosticsTab(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SectionHeading("Kênh truyền & Dữ liệu biển báo", secondary)
+                        SectionHeading("Cập nhật & Dữ liệu", secondary)
+
+                        Button(
+                            onClick = onCheckAppUpdate,
+                            enabled = !isCheckingUpdate,
+                            colors = ButtonDefaults.buttonColors(containerColor = TabBlue),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = if (isCheckingUpdate) "Đang kiểm tra bản mới..." else "Kiểm tra cập nhật APK (GitHub Releases)",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.5.sp
+                            )
+                        }
+                        if (updateStatusText.isNotBlank()) {
+                            Text(updateStatusText, color = TabBlue, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+
+                        HorizontalDivider(color = secondary.copy(alpha = 0.18f))
+
                         TransportMode.entries.forEach { mode ->
                             val selected = telemetry.transportMode == mode
                             Surface(

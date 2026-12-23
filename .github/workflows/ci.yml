@@ -3,6 +3,7 @@ name: CI & Build APKs
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -102,3 +103,55 @@ jobs:
             android-companion/app/build/outputs/apk/debug/app-debug.apk
             android-companion/app/build/outputs/apk/release/app-release.apk
           retention-days: 30
+
+  publish-release:
+    name: Publish Signed APKs to GitHub Releases
+    needs: [vela-quickapp, android-build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download signed APK artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: mibandnav-android-apks
+          path: release-apks
+
+      - name: Publish GitHub Release with direct APK downloads
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          RELEASE_APK="release-apks/MiBandNav-${TAG_NAME}-release.apk"
+          DEBUG_APK="release-apks/MiBandNav-${TAG_NAME}-debug.apk"
+          FOUND_RELEASE="$(find release-apks -name 'app-release.apk' | head -n 1)"
+          FOUND_DEBUG="$(find release-apks -name 'app-debug.apk' | head -n 1)"
+          cp "${FOUND_RELEASE}" "${RELEASE_APK}"
+          cp "${FOUND_DEBUG}" "${DEBUG_APK}"
+
+          NOTES=$(cat <<'EOF'
+          ## MiBandNav — Bản cài đặt trực tiếp (1 chạm)
+
+          Tải file **`MiBandNav-*-release.apk`** bên dưới và mở trực tiếp trên điện thoại Android để cài đặt hoặc cập nhật đè mà **không cần gỡ bản cũ** (ký cố định 1 chứng chỉ duy nhất).
+
+          ### Điểm mới nổi bật
+          - **Setup Wizard 4 bước khi mở app lần đầu:** tự bật hộp thoại cấp quyền GPS, Bluetooth, Thông báo và nút **1 chạm Tắt tối ưu pin**.
+          - **Hỗ trợ đa hãng Android (`DeviceOemHelper`):** tự nhận diện Samsung (One UI), Xiaomi/Redmi/POCO (HyperOS/MIUI), OPPO/Realme/OnePlus (ColorOS/OxygenOS), vivo/iQOO (FuntouchOS/OriginOS) và Android gốc để mở đúng trang chống tắt nền/Tự khởi chạy.
+          - **Tự kiểm tra & cài cập nhật ngay trong app:** vào tab **⚙️ Cài đặt → Kiểm tra cập nhật APK** để tải và nâng cấp trực tiếp từ GitHub Releases.
+          - **Giao diện 4 tab đầy đủ:** Bản đồ · Đã lưu · Hành trình · Cài đặt, chế độ Xe máy / Ô tô, so sánh đa tuyến, nhớ vị trí đỗ xe và đồng bộ HUD nền trắng trên đồng hồ.
+          EOF
+          )
+
+          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
+            gh release upload "${TAG_NAME}" "${RELEASE_APK}" "${DEBUG_APK}" --clobber
+            gh release edit "${TAG_NAME}" --title "MiBandNav ${TAG_NAME}" --notes "${NOTES}" --latest
+          else
+            gh release create "${TAG_NAME}" "${RELEASE_APK}" "${DEBUG_APK}" \
+              --title "MiBandNav ${TAG_NAME}" \
+              --notes "${NOTES}" \
+              --latest
+          fi

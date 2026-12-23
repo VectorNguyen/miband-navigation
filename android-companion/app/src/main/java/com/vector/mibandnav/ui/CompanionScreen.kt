@@ -137,6 +137,9 @@ fun CompanionDashboardScreen(
     telemetry: CompanionTelemetrySnapshot,
     userSettings: AppUserSettings,
     healthStatus: BackgroundHealthStatus,
+    oemBrand: com.vector.mibandnav.system.PhoneOemBrand,
+    updateStatusText: String,
+    isCheckingUpdate: Boolean,
     searchResults: List<PlaceSearchResult>,
     isSearching: Boolean,
     onUpdateSettings: (AppUserSettings) -> Unit,
@@ -158,6 +161,9 @@ fun CompanionDashboardScreen(
     onRequestLocationPermission: () -> Unit,
     onOpenNotificationAccessSettings: () -> Unit,
     onOpenBatteryOptimizationSettings: () -> Unit,
+    onOpenOemAutostartSettings: () -> Unit,
+    onReopenSetupWizard: () -> Unit,
+    onCheckAppUpdate: () -> Unit,
     onToggleAsciiFallback: (Boolean) -> Unit
 ) {
     var activeTab by remember { mutableStateOf(AppBottomTab.MAP) }
@@ -291,6 +297,9 @@ fun CompanionDashboardScreen(
                         telemetry = telemetry,
                         settings = userSettings,
                         health = healthStatus,
+                        oemBrand = oemBrand,
+                        updateStatusText = updateStatusText,
+                        isCheckingUpdate = isCheckingUpdate,
                         darkMode = darkMapMode,
                         onUpdateSettings = onUpdateSettings,
                         onSelectTransportMode = onSelectTransportMode,
@@ -301,7 +310,10 @@ fun CompanionDashboardScreen(
                         onToggleAsciiFallback = onToggleAsciiFallback,
                         onRequestLocationPermission = onRequestLocationPermission,
                         onOpenNotificationSettings = onOpenNotificationAccessSettings,
-                        onOpenBatteryOptimizationSettings = onOpenBatteryOptimizationSettings
+                        onOpenBatteryOptimizationSettings = onOpenBatteryOptimizationSettings,
+                        onOpenOemAutostartSettings = onOpenOemAutostartSettings,
+                        onReopenSetupWizard = onReopenSetupWizard,
+                        onCheckAppUpdate = onCheckAppUpdate
                     )
                 }
             }

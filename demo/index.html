@@ -239,6 +239,98 @@
       border: 1px solid rgba(34, 197, 94, 0.35);
     }
 
+    /* Interactive 4-Step Setup Wizard Overlay */
+    .phone-wizard-overlay {
+      position: absolute;
+      inset: 0;
+      background: var(--phone-surface-2);
+      color: var(--phone-text);
+      z-index: 52;
+      display: none;
+      flex-direction: column;
+    }
+    .phone-wizard-overlay.active { display: flex; }
+    .wizard-top {
+      padding: 28px 16px 12px;
+      background: var(--phone-surface);
+      border-bottom: 1px solid var(--phone-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .wizard-dots {
+      display: flex;
+      gap: 5px;
+      padding: 10px 16px 0;
+    }
+    .wizard-dot {
+      flex: 1;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--phone-border);
+      transition: background 0.2s ease;
+    }
+    .wizard-dot.done { background: #16a34a; }
+    .wizard-dot.current { background: var(--google-blue); }
+    .wizard-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .wizard-hero-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: rgba(26, 115, 232, 0.14);
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+    }
+    .wizard-step-title { font-size: 17px; font-weight: 800; letter-spacing: -0.2px; }
+    .wizard-step-desc { font-size: 12px; color: var(--phone-sub); line-height: 1.5; }
+    .wizard-tip-box {
+      background: rgba(26, 115, 232, 0.08);
+      border: 1px solid rgba(26, 115, 232, 0.25);
+      border-radius: 13px;
+      padding: 10px 11px;
+      font-size: 11.5px;
+      line-height: 1.48;
+      color: var(--phone-text);
+    }
+    .wizard-footer {
+      padding: 10px 16px 14px;
+      background: var(--phone-surface);
+      border-top: 1px solid var(--phone-border);
+      display: flex;
+      gap: 8px;
+    }
+    .oem-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 4px;
+    }
+    .oem-pill {
+      border: 1px solid var(--phone-border);
+      background: var(--phone-surface);
+      color: var(--phone-sub);
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .oem-pill.active {
+      border-color: var(--google-blue);
+      background: rgba(26, 115, 232, 0.14);
+      color: var(--google-blue);
+    }
+
     /* Map Top Overlay */
     .phone-top {
       position: absolute;
@@ -939,6 +1031,7 @@
     <div class="topbar-actions">
       <button id="topDemoBtn" class="btn btn-primary">▶ Chạy thử Demo (Quận 1)</button>
       <button id="pocketModeBtn" class="btn btn-ghost">📱 Tắt màn điện thoại (Bỏ túi)</button>
+      <a class="btn btn-ghost" href="https://github.com/VectorNguyen/miband-navigation/releases/latest" target="_blank" rel="noopener">📥 Tải APK</a>
       <a class="btn btn-ghost" href="https://github.com/VectorNguyen/miband-navigation" target="_blank" rel="noopener">GitHub Repo ↗</a>
     </div>
   </header>
@@ -968,6 +1061,28 @@
             Bản đồ trên điện thoại tạm dừng vẽ để chống nóng máy. Đồng hồ vẫn nhận chỉ hướng rẽ, giới hạn tốc độ &amp; rung phân biệt Trái/Phải!
           </div>
           <button id="wakePhoneBtn" class="btn btn-primary" style="margin-top:6px;">Bật lại màn hình điện thoại</button>
+        </div>
+
+        <!-- Interactive 4-Step First-Run Setup Wizard Overlay -->
+        <div class="phone-wizard-overlay" id="phoneWizardOverlay">
+          <div class="wizard-top">
+            <div>
+              <div style="font-size:15px;font-weight:800;">🧭 Thiết lập nhanh (4 bước)</div>
+              <div style="font-size:11px;color:var(--phone-sub);" id="wizardStepSubtitle">Bước 1 / 4 · Cấp quyền cơ bản 1 chạm</div>
+            </div>
+            <button id="closeWizardBtn" class="icon-btn-sm" title="Đóng">✕</button>
+          </div>
+          <div class="wizard-dots" id="wizardDots">
+            <div class="wizard-dot current"></div>
+            <div class="wizard-dot"></div>
+            <div class="wizard-dot"></div>
+            <div class="wizard-dot"></div>
+          </div>
+          <div class="wizard-body" id="wizardBody"></div>
+          <div class="wizard-footer">
+            <button id="wizardBackBtn" class="btn btn-ghost" style="flex:0.8;">← Quay lại</button>
+            <button id="wizardNextBtn" class="btn btn-primary" style="flex:1.4;">Tiếp tục →</button>
+          </div>
         </div>
 
         <div class="phone-body">
@@ -1248,10 +1363,34 @@
                 </div>
               </div>
 
-              <!-- Background Permissions & Anti-Kill Diagnostics -->
+              <!-- Background Permissions & Multi-OEM Anti-Kill Diagnostics -->
               <div class="app-card">
-                <div class="section-label" style="margin-bottom:6px;">Kiểm tra quyền &amp; Chống bóp nền</div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                  <div class="section-label" style="margin-bottom:0;">Quyền &amp; Chống tắt nền đa hãng</div>
+                  <button id="openWizardBtn" class="btn btn-primary btn-sm">🧭 Setup Wizard</button>
+                </div>
+                <div class="oem-pill-row" id="settingsOemPills" style="margin-bottom:8px;">
+                  <button class="oem-pill active" data-oem="oneui">One UI</button>
+                  <button class="oem-pill" data-oem="hyperos">HyperOS</button>
+                  <button class="oem-pill" data-oem="coloros">ColorOS</button>
+                  <button class="oem-pill" data-oem="funtouch">FuntouchOS</button>
+                  <button class="oem-pill" data-oem="generic">Android gốc</button>
+                </div>
+                <div class="wizard-tip-box" id="settingsOemTip" style="margin-bottom:8px;"></div>
                 <div id="healthChecklistContainer"></div>
+              </div>
+
+              <!-- In-App APK Update Card (GitHub Releases) -->
+              <div class="app-card">
+                <div class="section-label" style="margin-bottom:4px;">Cập nhật ứng dụng trực tiếp</div>
+                <div style="font-size:12px;color:var(--phone-sub);line-height:1.45;margin-bottom:8px;">
+                  Ký cố định 1 chứng chỉ duy nhất: tải bản mới từ GitHub Releases và cập nhật đè ngay mà không cần gỡ app cũ.
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button id="checkApkUpdateBtn" class="btn btn-primary btn-sm" style="flex:1;">🔄 Kiểm tra cập nhật (v1.1.0)</button>
+                  <a class="btn btn-ghost btn-sm" href="https://github.com/VectorNguyen/miband-navigation/releases/latest" target="_blank" rel="noopener">📥 APK</a>
+                </div>
+                <div id="apkUpdateStatus" style="font-size:11px;color:var(--phone-sub);margin-top:6px;">Phiên bản hiện tại: v1.1.0 (Bản mới nhất)</div>
               </div>
             </div>
           </div>
@@ -2408,7 +2547,224 @@
           renderSettingsTab()
         })
       })
+      renderOemGuide()
     }
+
+    // =========================================================================
+    // 9b. Interactive 4-Step Setup Wizard, Multi-OEM Guide & In-App Updater
+    // =========================================================================
+    const OEM_PROFILES = {
+      oneui: {
+        name: 'One UI',
+        tip: 'Mở Pin → chọn "Không bị hạn chế" (Unrestricted) và kiểm tra Ứng dụng không bao giờ ngủ để GPS chạy mượt khi bỏ túi.',
+        autostartLabel: 'Tự khởi chạy & Ứng dụng ngủ sâu'
+      },
+      hyperos: {
+        name: 'HyperOS / MIUI',
+        tip: 'Bật "Tự khởi chạy nền" (Autostart), chọn Tiết kiệm pin = "Không hạn chế" và kéo khóa app trong màn hình đa nhiệm.',
+        autostartLabel: 'Mở Tự khởi chạy (Autostart)'
+      },
+      coloros: {
+        name: 'ColorOS / OxygenOS',
+        tip: 'Bật "Cho phép hoạt động nền" và "Cho phép tự khởi động" trong Quản lý pin để tránh bị tắt dịch vụ GPS.',
+        autostartLabel: 'Mở Quản lý khởi chạy nền'
+      },
+      funtouch: {
+        name: 'FuntouchOS / OriginOS',
+        tip: 'Bật "Tiêu thụ pin nền cao" (High background power consumption) và Tự khởi chạy trong Cài đặt ứng dụng.',
+        autostartLabel: 'Mở Cài đặt chạy nền'
+      },
+      generic: {
+        name: 'Android gốc',
+        tip: 'Chỉ cần bấm 1 chạm "Tắt tối ưu pin ngay" — hệ thống Android sẽ hiện hộp thoại xác nhận trực tiếp, không cần tìm trong Cài đặt.',
+        autostartLabel: 'Kiểm tra Pin ứng dụng'
+      }
+    }
+
+    state.oemSkin = state.oemSkin || 'oneui'
+    state.wizardStep = 0
+
+    function renderOemGuide() {
+      const profile = OEM_PROFILES[state.oemSkin] || OEM_PROFILES.generic
+      document.querySelectorAll('#settingsOemPills .oem-pill').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.oem === state.oemSkin)
+      })
+      const tipEl = document.getElementById('settingsOemTip')
+      if (tipEl) {
+        tipEl.innerHTML = `<strong>Mẹo chống tắt nền (${profile.name}):</strong> ${profile.tip}`
+      }
+    }
+
+    document.querySelectorAll('#settingsOemPills .oem-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.oemSkin = btn.dataset.oem
+        renderOemGuide()
+        if (document.getElementById('phoneWizardOverlay').classList.contains('active')) {
+          renderWizardStep()
+        }
+      })
+    })
+
+    function renderWizardStep() {
+      const profile = OEM_PROFILES[state.oemSkin] || OEM_PROFILES.generic
+      const subtitles = [
+        'Bước 1 / 4 · Cấp quyền cơ bản 1 chạm',
+        'Bước 2 / 4 · Chống tắt nền đa hãng Android',
+        'Bước 3 / 4 · GPS chạy nền & Google Maps',
+        'Bước 4 / 4 · Hoàn tất & sẵn sàng dẫn đường'
+      ]
+      document.getElementById('wizardStepSubtitle').textContent = subtitles[state.wizardStep]
+      document.querySelectorAll('#wizardDots .wizard-dot').forEach((dot, idx) => {
+        dot.className = 'wizard-dot' + (idx < state.wizardStep ? ' done' : idx === state.wizardStep ? ' current' : '')
+      })
+      const backBtn = document.getElementById('wizardBackBtn')
+      const nextBtn = document.getElementById('wizardNextBtn')
+      backBtn.style.display = state.wizardStep === 0 ? 'none' : 'inline-flex'
+      nextBtn.textContent = state.wizardStep === 3 ? '✓ Bắt đầu dùng ngay' : 'Tiếp tục →'
+
+      const body = document.getElementById('wizardBody')
+      if (state.wizardStep === 0) {
+        const granted = state.healthChecks.foregroundService
+        body.innerHTML = `
+          <div class="wizard-hero-icon">📍</div>
+          <div class="wizard-step-title">Cấp quyền GPS, Bluetooth &amp; Thông báo</div>
+          <div class="wizard-step-desc">App tự động bật hộp thoại hệ thống Android để cấp nhanh 3 quyền cốt lõi chỉ với 1 lần chạm, không cần vào Cài đặt thủ công.</div>
+          <div class="app-card">
+            <div class="list-row"><div class="list-row-main"><div class="list-row-title">📍 Vị trí chính xác (GPS)</div><div class="list-row-sub">Định vị &amp; tính khoảng cách rẽ</div></div><span class="health-badge ${granted ? 'ok' : 'warn'}">${granted ? '✓ Đã cấp' : 'Chờ cấp'}</span></div>
+            <div class="list-row"><div class="list-row-main"><div class="list-row-title">📡 Bluetooth thiết bị lân cận</div><div class="list-row-sub">Gửi mũi tên &amp; giới hạn sang đồng hồ</div></div><span class="health-badge ${granted ? 'ok' : 'warn'}">${granted ? '✓ Đã cấp' : 'Chờ cấp'}</span></div>
+            <div class="list-row"><div class="list-row-main"><div class="list-row-title">🔔 Thông báo dịch vụ nền</div><div class="list-row-sub">Giữ dẫn đường chạy ổn định khi tắt màn</div></div><span class="health-badge ${granted ? 'ok' : 'warn'}">${granted ? '✓ Đã cấp' : 'Chờ cấp'}</span></div>
+          </div>
+          <button id="wizGrantCoreBtn" class="btn btn-primary">${granted ? '✓ Đã cấp đủ quyền cơ bản' : '✨ Bật popup cấp quyền 1 chạm'}</button>
+        `
+        document.getElementById('wizGrantCoreBtn').addEventListener('click', () => {
+          state.healthChecks.foregroundService = true
+          persistState()
+          renderSettingsTab()
+          renderWizardStep()
+        })
+      } else if (state.wizardStep === 1) {
+        const okBat = state.healthChecks.batteryUnrestricted
+        body.innerHTML = `
+          <div class="wizard-hero-icon">🔋</div>
+          <div class="wizard-step-title">Chống tắt nền theo từng dòng Android</div>
+          <div class="wizard-step-desc">App tự nhận diện hãng máy (<code>Build.MANUFACTURER</code>) để gọi đúng popup miễn tối ưu pin và trang Tự khởi chạy tương ứng:</div>
+          <div class="oem-pill-row" id="wizOemPills">
+            ${Object.entries(OEM_PROFILES).map(([k, v]) => `<button class="oem-pill ${k === state.oemSkin ? 'active' : ''}" data-woem="${k}">${v.name}</button>`).join('')}
+          </div>
+          <div class="wizard-tip-box"><strong>Hướng dẫn cho ${profile.name}:</strong><br/>${profile.tip}</div>
+          <button id="wizBatteryBtn" class="btn btn-primary">${okBat ? '✓ Đã miễn tối ưu pin chạy nền' : '⚡ Tắt tối ưu pin ngay (1 chạm)'}</button>
+          <button id="wizAutostartBtn" class="btn btn-ghost">⚙️ ${profile.autostartLabel}</button>
+        `
+        body.querySelectorAll('[data-woem]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.oemSkin = b.dataset.woem
+            renderOemGuide()
+            renderWizardStep()
+          })
+        })
+        document.getElementById('wizBatteryBtn').addEventListener('click', () => {
+          state.healthChecks.batteryUnrestricted = true
+          persistState()
+          renderSettingsTab()
+          renderWizardStep()
+        })
+        document.getElementById('wizAutostartBtn').addEventListener('click', () => {
+          triggerBandVibrate(`⚙️ Đã mở mục ${profile.autostartLabel} (${profile.name})`)
+        })
+      } else if (state.wizardStep === 2) {
+        const okGps = state.healthChecks.gpsAlways
+        const okNotif = state.healthChecks.notificationAccess
+        body.innerHTML = `
+          <div class="wizard-hero-icon">🛡️</div>
+          <div class="wizard-step-title">GPS chạy nền &amp; Google Maps (Tùy chọn)</div>
+          <div class="wizard-step-desc">Chọn <strong>Luôn cho phép</strong> cho Vị trí để bỏ điện thoại vào túi không mất GPS. Đọc thông báo chỉ cần khi bạn muốn dẫn đường bằng Google Maps.</div>
+          <div class="app-card">
+            <div class="list-row">
+              <div class="list-row-main"><div class="list-row-title">📍 Vị trí chạy nền (Always)</div><div class="list-row-sub">Bắt buộc khi tắt màn hình bỏ túi</div></div>
+              <button id="wizGpsBgBtn" class="health-badge ${okGps ? 'ok' : 'warn'}">${okGps ? '✓ Luôn bật' : 'Bật ngay'}</button>
+            </div>
+            <div class="list-row">
+              <div class="list-row-main"><div class="list-row-title">🔔 Đọc thông báo Google Maps</div><div class="list-row-sub">Tùy chọn nếu dùng bản đồ trong app</div></div>
+              <button id="wizNotifBtn" class="health-badge ${okNotif ? 'ok' : 'warn'}">${okNotif ? '✓ Đã bật' : 'Mở cài đặt'}</button>
+            </div>
+          </div>
+          <div class="wizard-tip-box"><strong>Mẹo Android 13–15 (Restricted Settings):</strong> Nếu nút gạt Quyền thông báo bị mờ, mở Thông tin ứng dụng → bấm dấu <strong>⋮</strong> góc phải → <strong>Cho phép cài đặt bị hạn chế</strong> rồi quay lại gạt bật.</div>
+        `
+        document.getElementById('wizGpsBgBtn').addEventListener('click', () => {
+          state.healthChecks.gpsAlways = true
+          persistState()
+          renderSettingsTab()
+          renderWizardStep()
+        })
+        document.getElementById('wizNotifBtn').addEventListener('click', () => {
+          state.healthChecks.notificationAccess = !state.healthChecks.notificationAccess
+          persistState()
+          renderSettingsTab()
+          renderWizardStep()
+        })
+      } else {
+        body.innerHTML = `
+          <div class="wizard-hero-icon" style="background:rgba(22,163,74,0.16);">✅</div>
+          <div class="wizard-step-title">Thiết lập hoàn tất!</div>
+          <div class="wizard-step-desc">Mọi quyền quan trọng đã sẵn sàng cho ${profile.name}. Bạn có thể tìm điểm đến ngay trên bản đồ trong app hoặc kiểm tra kết nối đồng hồ bất kỳ lúc nào.</div>
+          <div class="app-card">
+            <div class="list-row"><div class="list-row-main"><div class="list-row-title">✓ GPS &amp; Bluetooth sẵn sàng</div><div class="list-row-sub">Chạy nền mượt, không lo nóng máy</div></div></div>
+            <div class="list-row"><div class="list-row-main"><div class="list-row-title">✓ Đồng bộ sáng 1 phút &amp; rung Trái/Phải</div><div class="list-row-sub">Màn hình đồng hồ tự tắt đen hoàn toàn khi nghỉ</div></div></div>
+            <div class="list-row"><div class="list-row-main"><div class="list-row-title">✓ Cập nhật đè APK từ GitHub Releases</div><div class="list-row-sub">Không cần gỡ app, giữ nguyên dữ liệu đã lưu</div></div></div>
+          </div>
+        `
+      }
+    }
+
+    function openSetupWizard() {
+      state.wizardStep = 0
+      document.getElementById('phoneWizardOverlay').classList.add('active')
+      renderWizardStep()
+    }
+
+    function closeSetupWizard() {
+      document.getElementById('phoneWizardOverlay').classList.remove('active')
+    }
+
+    document.getElementById('openWizardBtn').addEventListener('click', openSetupWizard)
+    document.getElementById('closeWizardBtn').addEventListener('click', closeSetupWizard)
+    document.getElementById('wizardBackBtn').addEventListener('click', () => {
+      if (state.wizardStep > 0) {
+        state.wizardStep -= 1
+        renderWizardStep()
+      }
+    })
+    document.getElementById('wizardNextBtn').addEventListener('click', () => {
+      if (state.wizardStep < 3) {
+        state.wizardStep += 1
+        renderWizardStep()
+      } else {
+        closeSetupWizard()
+        switchPhoneTab('map')
+        wakeBandScreen('Setup Wizard hoàn tất')
+      }
+    })
+
+    document.getElementById('checkApkUpdateBtn').addEventListener('click', async () => {
+      const statusEl = document.getElementById('apkUpdateStatus')
+      statusEl.textContent = 'Đang kiểm tra GitHub Releases...'
+      statusEl.style.color = 'var(--google-blue)'
+      try {
+        const res = await fetch('https://api.github.com/repos/VectorNguyen/miband-navigation/releases/latest')
+        if (res.ok) {
+          const data = await res.json()
+          const tag = data.tag_name || 'v1.1.0'
+          statusEl.textContent = `✓ Bản mới nhất trên GitHub: ${tag} — Ký cố định, cập nhật đè trực tiếp.`
+          statusEl.style.color = '#16a34a'
+        } else {
+          statusEl.textContent = '✓ Đang dùng bản mới nhất v1.1.0 (GitHub Releases).'
+          statusEl.style.color = '#16a34a'
+        }
+      } catch (_e) {
+        statusEl.textContent = '✓ Đang dùng bản v1.1.0 — Bấm nút 📥 APK để mở GitHub Releases.'
+        statusEl.style.color = '#16a34a'
+      }
+    })
 
     // =========================================================================
     // 10. Place Search & UI Event Wiring

@@ -31,8 +31,11 @@ import com.vector.mibandnav.map.VietnamPlaceSearchClient
 import com.vector.mibandnav.notifications.ActiveNavigationStore
 import com.vector.mibandnav.service.NavigationForegroundService
 import com.vector.mibandnav.service.ServiceTelemetryStore
+import com.vector.mibandnav.system.DeviceOemHelper
+import com.vector.mibandnav.system.GitHubReleaseUpdater
 import com.vector.mibandnav.ui.BackgroundHealthStatus
 import com.vector.mibandnav.ui.CompanionDashboardScreen
+import com.vector.mibandnav.ui.SetupWizardScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,19 +46,23 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Main entry Activity for MiBandNav on Android.
- * Hosts the 4-tab navigation interface (Map · Saved · Trips · Settings & Diagnostics),
+ * Main entry Activity for MiBandNav on Android (Samsung, Xiaomi, OPPO, vivo, Pixel & generic Android).
+ * Hosts the First-Run 4-step Setup Wizard (1-tap permission popups), 4-tab navigation interface,
  * multi-route OSRM selection, persistent user preferences, Parked Car memory,
- * Google Maps Share Intent reception, and real Android permission/battery health checks.
+ * real OEM anti-kill diagnostics, and built-in GitHub Releases APK self-updater.
  */
 class MainActivity : ComponentActivity() {
 
     private lateinit var preferencesStore: AppPreferencesStore
     private val placeSearchClient = VietnamPlaceSearchClient()
+    private val detectedOemBrand by lazy { DeviceOemHelper.detectCurrentBrand() }
 
     private var userSettingsState by mutableStateOf(AppUserSettings())
+    private var showSetupWizardState by mutableStateOf(false)
     private var searchResultsState by mutableStateOf<List<PlaceSearchResult>>(emptyList())
     private var isSearchingState by mutableStateOf(false)
+    private var updateStatusTextState by mutableStateOf("")
+    private var isCheckingUpdateState by mutableStateOf(false)
     private var healthStatusState by mutableStateOf(
         BackgroundHealthStatus(
             hasFineLocation = false,
@@ -89,9 +96,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         preferencesStore = AppPreferencesStore(this)
         userSettingsState = preferencesStore.load()
+        showSetupWizardState = !userSettingsState.onboardingCompleted
         configureOsmDroidCache()
         preloadAlertCount()
-        requestRequiredPermissions()
         refreshBackgroundHealthStatus()
         handleIncomingNavigationIntent(intent)
 
@@ -99,103 +106,149 @@ class MainActivity : ComponentActivity() {
             val telemetry by ServiceTelemetryStore.snapshot.collectAsState()
             val liveHealth = healthStatusState.copy(isServiceRunning = telemetry.serviceRunning)
 
-            CompanionDashboardScreen(
-                telemetry = telemetry,
-                userSettings = userSettingsState,
-                healthStatus = liveHealth,
-                searchResults = searchResultsState,
-                isSearching = isSearchingState,
-                onUpdateSettings = { updated ->
-                    userSettingsState = updated
-                    preferencesStore.save(updated)
-                },
-                onSearchQuerySubmitted = { query -> performVietnamPlaceSearch(query) },
-                onClearSearchResults = { searchResultsState = emptyList() },
-                onSelectDestination = { destination, name ->
-                    selectDestinationOnService(destination, name, autoStartNavigation = false)
-                },
-                onSelectRouteAlternative = { routeIndex ->
-                    val intent = Intent(this, NavigationForegroundService::class.java).apply {
-                        action = NavigationForegroundService.ACTION_SELECT_ROUTE_INDEX
-                        putExtra(NavigationForegroundService.EXTRA_ROUTE_INDEX, routeIndex)
+            if (showSetupWizardState) {
+                SetupWizardScreen(
+                    health = liveHealth,
+                    oemBrand = detectedOemBrand,
+                    onRequestCorePermissions = { requestRequiredPermissions() },
+                    onRequestBatteryExemptionPopup = {
+                        DeviceOemHelper.launchDirectBatteryExemptionDialog(this)
+                    },
+                    onOpenOemAutostart = {
+                        DeviceOemHelper.openOemAutostartSettings(this, detectedOemBrand)
+                    },
+                    onRequestBackgroundLocation = { requestBackgroundLocationPermission() },
+                    onOpenNotificationSettings = {
+                        startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                    },
+                    onOpenAppDetailsForRestrictedSettings = {
+                        DeviceOemHelper.openAppDetailsSettings(this)
+                    },
+                    onStartServiceAndPing = {
+                        ensureServiceStarted()
+                        val pingIntent = Intent(this, NavigationForegroundService::class.java).apply {
+                            action = NavigationForegroundService.ACTION_SEND_PING
+                        }
+                        startService(pingIntent)
+                    },
+                    onFinishWizard = {
+                        val updated = userSettingsState.copy(onboardingCompleted = true)
+                        userSettingsState = updated
+                        preferencesStore.save(updated)
+                        showSetupWizardState = false
                     }
-                    startService(intent)
-                },
-                onStartNavigation = {
-                    ensureServiceStarted()
-                    val navIntent = Intent(this, NavigationForegroundService::class.java).apply {
-                        action = NavigationForegroundService.ACTION_START_NAVIGATION
+                )
+            } else {
+                CompanionDashboardScreen(
+                    telemetry = telemetry,
+                    userSettings = userSettingsState,
+                    healthStatus = liveHealth,
+                    oemBrand = detectedOemBrand,
+                    updateStatusText = updateStatusTextState,
+                    isCheckingUpdate = isCheckingUpdateState,
+                    searchResults = searchResultsState,
+                    isSearching = isSearchingState,
+                    onUpdateSettings = { updated ->
+                        userSettingsState = updated
+                        preferencesStore.save(updated)
+                    },
+                    onSearchQuerySubmitted = { query -> performVietnamPlaceSearch(query) },
+                    onClearSearchResults = { searchResultsState = emptyList() },
+                    onSelectDestination = { destination, name ->
+                        selectDestinationOnService(destination, name, autoStartNavigation = false)
+                    },
+                    onSelectRouteAlternative = { routeIndex ->
+                        val intent = Intent(this, NavigationForegroundService::class.java).apply {
+                            action = NavigationForegroundService.ACTION_SELECT_ROUTE_INDEX
+                            putExtra(NavigationForegroundService.EXTRA_ROUTE_INDEX, routeIndex)
+                        }
+                        startService(intent)
+                    },
+                    onStartNavigation = {
+                        ensureServiceStarted()
+                        val navIntent = Intent(this, NavigationForegroundService::class.java).apply {
+                            action = NavigationForegroundService.ACTION_START_NAVIGATION
+                        }
+                        startService(navIntent)
+                    },
+                    onStartDemoRide = {
+                        val demoIntent = Intent(this, NavigationForegroundService::class.java).apply {
+                            action = NavigationForegroundService.ACTION_START_DEMO
+                        }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            startForegroundService(demoIntent)
+                        } else {
+                            startService(demoIntent)
+                        }
+                    },
+                    onStopDemoRide = {
+                        val stopDemoIntent = Intent(this, NavigationForegroundService::class.java).apply {
+                            action = NavigationForegroundService.ACTION_STOP_DEMO
+                        }
+                        startService(stopDemoIntent)
+                    },
+                    onSaveParkedSpotNow = { label -> saveParkedSpot(label) },
+                    onClearParkedSpot = {
+                        val updated = userSettingsState.copy(parkedSpot = null)
+                        userSettingsState = updated
+                        preferencesStore.save(updated)
+                    },
+                    onSelectTransportMode = { mode ->
+                        ServiceTelemetryStore.update { it.copy(transportMode = mode) }
+                        ServiceTelemetryStore.appendLog("Chọn chế độ truyền: ${mode.label}")
+                    },
+                    onStartService = {
+                        requestRequiredPermissions()
+                        NavigationForegroundService.startService(
+                            this,
+                            ServiceTelemetryStore.snapshot.value.transportMode
+                        )
+                    },
+                    onStopService = {
+                        NavigationForegroundService.stopService(this)
+                    },
+                    onSendPing = {
+                        val pingIntent = Intent(this, NavigationForegroundService::class.java).apply {
+                            action = NavigationForegroundService.ACTION_SEND_PING
+                        }
+                        startService(pingIntent)
+                    },
+                    onClearRoute = { recordTripAndPark ->
+                        if (recordTripAndPark) {
+                            recordCompletedTripAndPark()
+                        }
+                        val clearIntent = Intent(this, NavigationForegroundService::class.java).apply {
+                            action = NavigationForegroundService.ACTION_CLEAR_DESTINATION
+                        }
+                        startService(clearIntent)
+                    },
+                    onImportGeoJsonClicked = {
+                        geoJsonPickerLauncher.launch(arrayOf("application/json", "application/geo+json", "*/*"))
+                    },
+                    onRequestLocationPermission = {
+                        requestRequiredPermissions()
+                    },
+                    onOpenNotificationAccessSettings = {
+                        startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                    },
+                    onOpenBatteryOptimizationSettings = {
+                        DeviceOemHelper.launchDirectBatteryExemptionDialog(this)
+                    },
+                    onOpenOemAutostartSettings = {
+                        DeviceOemHelper.openOemAutostartSettings(this, detectedOemBrand)
+                    },
+                    onReopenSetupWizard = {
+                        showSetupWizardState = true
+                    },
+                    onCheckAppUpdate = {
+                        checkAndInstallGitHubUpdate()
+                    },
+                    onToggleAsciiFallback = { enabled ->
+                        ActiveNavigationStore.asciiRoadNameFallback = enabled
+                        ServiceTelemetryStore.update { it.copy(asciiFallbackEnabled = enabled) }
                     }
-                    startService(navIntent)
-                },
-                onStartDemoRide = {
-                    val demoIntent = Intent(this, NavigationForegroundService::class.java).apply {
-                        action = NavigationForegroundService.ACTION_START_DEMO
-                    }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        startForegroundService(demoIntent)
-                    } else {
-                        startService(demoIntent)
-                    }
-                },
-                onStopDemoRide = {
-                    val stopDemoIntent = Intent(this, NavigationForegroundService::class.java).apply {
-                        action = NavigationForegroundService.ACTION_STOP_DEMO
-                    }
-                    startService(stopDemoIntent)
-                },
-                onSaveParkedSpotNow = { label -> saveParkedSpot(label) },
-                onClearParkedSpot = {
-                    val updated = userSettingsState.copy(parkedSpot = null)
-                    userSettingsState = updated
-                    preferencesStore.save(updated)
-                },
-                onSelectTransportMode = { mode ->
-                    ServiceTelemetryStore.update { it.copy(transportMode = mode) }
-                    ServiceTelemetryStore.appendLog("Chọn chế độ truyền: ${mode.label}")
-                },
-                onStartService = {
-                    requestRequiredPermissions()
-                    NavigationForegroundService.startService(
-                        this,
-                        ServiceTelemetryStore.snapshot.value.transportMode
-                    )
-                },
-                onStopService = {
-                    NavigationForegroundService.stopService(this)
-                },
-                onSendPing = {
-                    val pingIntent = Intent(this, NavigationForegroundService::class.java).apply {
-                        action = NavigationForegroundService.ACTION_SEND_PING
-                    }
-                    startService(pingIntent)
-                },
-                onClearRoute = { recordTripAndPark ->
-                    if (recordTripAndPark) {
-                        recordCompletedTripAndPark()
-                    }
-                    val clearIntent = Intent(this, NavigationForegroundService::class.java).apply {
-                        action = NavigationForegroundService.ACTION_CLEAR_DESTINATION
-                    }
-                    startService(clearIntent)
-                },
-                onImportGeoJsonClicked = {
-                    geoJsonPickerLauncher.launch(arrayOf("application/json", "application/geo+json", "*/*"))
-                },
-                onRequestLocationPermission = {
-                    requestRequiredPermissions()
-                },
-                onOpenNotificationAccessSettings = {
-                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                },
-                onOpenBatteryOptimizationSettings = {
-                    openBatteryOptimizationSettings()
-                },
-                onToggleAsciiFallback = { enabled ->
-                    ActiveNavigationStore.asciiRoadNameFallback = enabled
-                    ServiceTelemetryStore.update { it.copy(asciiFallbackEnabled = enabled) }
-                }
-            )
+                )
+            }
         }
     }
 
@@ -208,6 +261,46 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIncomingNavigationIntent(intent)
+    }
+
+    private fun checkAndInstallGitHubUpdate() {
+        isCheckingUpdateState = true
+        updateStatusTextState = "Đang kiểm tra phiên bản mới từ GitHub Releases..."
+        lifecycleScope.launch(Dispatchers.IO) {
+            val check = GitHubReleaseUpdater.checkLatestRelease(BuildConfig.VERSION_NAME)
+            check.onFailure { err ->
+                withContext(Dispatchers.Main) {
+                    isCheckingUpdateState = false
+                    updateStatusTextState = "Không kiểm tra được cập nhật: ${err.message}"
+                }
+            }.onSuccess { release ->
+                if (release == null || !GitHubReleaseUpdater.isNewerVersion(BuildConfig.VERSION_NAME, release.tagName)) {
+                    withContext(Dispatchers.Main) {
+                        isCheckingUpdateState = false
+                        updateStatusTextState = "Bạn đang dùng bản mới nhất (v${BuildConfig.VERSION_NAME}) ✓"
+                    }
+                    return@onSuccess
+                }
+
+                withContext(Dispatchers.Main) {
+                    updateStatusTextState = "Tìm thấy ${release.tagName} — đang tải APK..."
+                }
+                val downloadResult = GitHubReleaseUpdater.downloadApkToCache(this@MainActivity, release.apkDownloadUrl)
+                withContext(Dispatchers.Main) {
+                    isCheckingUpdateState = false
+                    downloadResult.onSuccess { apkFile ->
+                        val launched = GitHubReleaseUpdater.launchApkInstaller(this@MainActivity, apkFile)
+                        updateStatusTextState = if (launched) {
+                            "Đã tải ${release.tagName} — chọn 'Cập nhật' để hoàn tất!"
+                        } else {
+                            "Vui lòng cấp quyền 'Cài đặt ứng dụng không xác định' rồi bấm lại nút Cập nhật."
+                        }
+                    }.onFailure { err ->
+                        updateStatusTextState = "Lỗi tải APK: ${err.message}"
+                    }
+                }
+            }
+        }
     }
 
     private fun refreshBackgroundHealthStatus() {
@@ -226,10 +319,11 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private fun openBatteryOptimizationSettings() {
-        val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-        runCatching { startActivity(intent) }.onFailure {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+    private fun requestBackgroundLocationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
+        } else {
+            requestRequiredPermissions()
         }
     }
 
