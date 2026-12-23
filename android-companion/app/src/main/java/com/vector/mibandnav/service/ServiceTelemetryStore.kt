@@ -1,6 +1,8 @@
 package com.vector.mibandnav.service
 
+import com.vector.mibandnav.alerts.TrafficAlertRecord
 import com.vector.mibandnav.location.GeoPoint
+import com.vector.mibandnav.map.OsrmTurnStep
 import com.vector.mibandnav.protocol.NavigationPayload
 import com.vector.mibandnav.transport.WearConnectionState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,15 +21,28 @@ data class CompanionTelemetrySnapshot(
     val transportMode: TransportMode = TransportMode.MOCK_LOOPBACK,
     val connectionState: WearConnectionState = WearConnectionState.Disconnected,
     val serviceRunning: Boolean = false,
+    val isNavigating: Boolean = false,
+    val isDemoMode: Boolean = false,
+    val currentPosition: GeoPoint = GeoPoint(10.7725, 106.6980), // Default: Ben Thanh Market, HCMC
+    val headingDegrees: Double = 0.0,
+    val hasRealGpsFix: Boolean = false,
     val lastRoundTripMs: Long? = null,
     val lastPayloadBytes: Int = 0,
     val latestPayload: NavigationPayload? = null,
     val activeDestination: GeoPoint? = null,
-    val activeRoutePointCount: Int = 0,
+    val activeDestinationName: String = "",
+    val activeRoutePoints: List<GeoPoint> = emptyList(),
+    val activeRouteSteps: List<OsrmTurnStep> = emptyList(),
+    val routeTotalDistanceMeters: Int = 0,
+    val routeTotalDurationSeconds: Int = 0,
+    val visibleAlerts: List<TrafficAlertRecord> = emptyList(),
     val alertCountInDb: Int = 0,
     val asciiFallbackEnabled: Boolean = false,
     val eventLogs: List<String> = emptyList()
-)
+) {
+    val activeRoutePointCount: Int
+        get() = activeRoutePoints.size
+}
 
 /**
  * In-process telemetry store observed by Compose UI when screen is on.

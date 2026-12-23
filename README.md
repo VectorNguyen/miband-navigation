@@ -13,7 +13,7 @@
 [![Xiaomi Vela OS](https://img.shields.io/badge/Xiaomi_Vela-Mi_Band_9_(192x490)-FF6900?style=for-the-badge&logo=xiaomi&logoColor=white)](miband-vela/)
 [![OpenStreetMap](https://img.shields.io/badge/OSM_+_OSRM-Vector_Cache-7EBC6F?style=for-the-badge&logo=openstreetmap&logoColor=white)](android-companion/app/src/main/java/com/vector/mibandnav/map/)
 [![BLE Protocol](https://img.shields.io/badge/BLE_Payload-%3C_1.5_KB_JSON-0EA5E9?style=for-the-badge)](docs/SPEC.md)
-[![Tests](https://img.shields.io/badge/Tests-19_JUnit_+_6_Node-22C55E?style=for-the-badge)](#what-the-tests-caught)
+[![Tests](https://img.shields.io/badge/Tests-21_JUnit_+_6_Node-22C55E?style=for-the-badge)](#what-the-tests-caught)
 
 [The problem](#-the-problem) · [What it does](#-what-it-does) · [System architecture](#-system-architecture) · [What the tests caught](#-what-the-tests-caught) · [Getting started](#-getting-started)
 

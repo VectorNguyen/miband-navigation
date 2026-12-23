@@ -14,12 +14,16 @@ import androidx.core.app.NotificationCompat
 import com.vector.mibandnav.MainActivity
 import com.vector.mibandnav.alerts.AlertDatabase
 import com.vector.mibandnav.location.FusedLocationTracker
+import com.vector.mibandnav.location.GeoMath
 import com.vector.mibandnav.location.GeoPoint
 import com.vector.mibandnav.location.VehicleMotionState
 import com.vector.mibandnav.map.OsmTileCacheDatabase
 import com.vector.mibandnav.map.OsrmRouteClient
+import com.vector.mibandnav.map.OsrmTurnStep
 import com.vector.mibandnav.map.OverpassRoadFetcher
 import com.vector.mibandnav.notifications.ActiveNavigationStore
+import com.vector.mibandnav.protocol.NavigationDirection
+import com.vector.mibandnav.protocol.NavigationInstruction
 import com.vector.mibandnav.protocol.ProtocolSerializer
 import com.vector.mibandnav.transport.LatestWinsSender
 import com.vector.mibandnav.transport.MockLoopbackTransport
@@ -30,11 +34,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
- * Persistent Foreground Service driving GPS 1Hz tracking, OSM/OSRM projection,
- * forward traffic alert scanning, and Latest-Wins BLE transmission when S23 screen is off (AC-201, AC-903).
+ * Persistent Foreground Service driving GPS 1Hz tracking, OSM/OSRM turn-by-turn routing,
+ * forward traffic alert scanning, built-in Saigon Demo Ride preview, and Latest-Wins BLE sync (AC-201, AC-903).
  */
 class NavigationForegroundService : Service() {
 
@@ -43,10 +50,15 @@ class NavigationForegroundService : Service() {
         const val ACTION_STOP = "com.vector.mibandnav.action.STOP"
         const val ACTION_SEND_PING = "com.vector.mibandnav.action.SEND_PING"
         const val ACTION_SET_DESTINATION = "com.vector.mibandnav.action.SET_DESTINATION"
+        const val ACTION_START_NAVIGATION = "com.vector.mibandnav.action.START_NAVIGATION"
         const val ACTION_CLEAR_DESTINATION = "com.vector.mibandnav.action.CLEAR_DESTINATION"
+        const val ACTION_START_DEMO = "com.vector.mibandnav.action.START_DEMO"
+        const val ACTION_STOP_DEMO = "com.vector.mibandnav.action.STOP_DEMO"
 
         const val EXTRA_DEST_LAT = "dest_lat"
         const val EXTRA_DEST_LON = "dest_lon"
+        const val EXTRA_DEST_NAME = "dest_name"
+        const val EXTRA_AUTO_START_NAV = "auto_start_nav"
         const val EXTRA_TRANSPORT_MODE = "transport_mode"
 
         private const val NOTIFICATION_CHANNEL_ID = "mibandnav_navigation_channel"
@@ -83,8 +95,9 @@ class NavigationForegroundService : Service() {
     private var activeTransport: WearTransport? = null
     private var latestWinsSender: LatestWinsSender? = null
     private var transportObserverJob: Job? = null
+    private var demoSimulationJob: Job? = null
     private var lastKnownPosition: GeoPoint? = null
-    private var lastPingTimestampMs: Long? = null
+    private var activeSteps: List<OsrmTurnStep> = emptyList()
 
     override fun onCreate() {
         super.onCreate()
@@ -106,6 +119,7 @@ class NavigationForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                stopDemoSimulation()
                 stopNavigationPipeline()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
@@ -119,17 +133,46 @@ class NavigationForegroundService : Service() {
             ACTION_SET_DESTINATION -> {
                 val lat = intent.getDoubleExtra(EXTRA_DEST_LAT, Double.NaN)
                 val lon = intent.getDoubleExtra(EXTRA_DEST_LON, Double.NaN)
+                val name = intent.getStringExtra(EXTRA_DEST_NAME).orEmpty()
+                val autoStartNav = intent.getBooleanExtra(EXTRA_AUTO_START_NAV, false)
                 if (!lat.isNaN() && !lon.isNaN()) {
-                    requestRouteToDestination(GeoPoint(lat, lon))
+                    requestRouteToDestination(GeoPoint(lat, lon), name, autoStartNav)
                 }
             }
 
+            ACTION_START_NAVIGATION -> {
+                ServiceTelemetryStore.update { it.copy(isNavigating = true) }
+                ServiceTelemetryStore.appendLog("Bắt đầu chế độ dẫn đường trực tiếp")
+            }
+
             ACTION_CLEAR_DESTINATION -> {
+                stopDemoSimulation()
+                activeSteps = emptyList()
                 orchestrator.clearActiveRoute()
                 ServiceTelemetryStore.update {
-                    it.copy(activeDestination = null, activeRoutePointCount = 0)
+                    it.copy(
+                        isNavigating = false,
+                        activeDestination = null,
+                        activeDestinationName = "",
+                        activeRoutePoints = emptyList(),
+                        activeRouteSteps = emptyList(),
+                        routeTotalDistanceMeters = 0,
+                        routeTotalDurationSeconds = 0
+                    )
                 }
-                ServiceTelemetryStore.appendLog("Đã xóa tuyến OSRM hiện tại")
+                ServiceTelemetryStore.appendLog("Đã dừng dẫn đường & xóa tuyến hiện tại")
+            }
+
+            ACTION_START_DEMO -> {
+                startForegroundWithNotification("Đang chạy Demo dẫn đường Quận 1 -> Mi Band 9")
+                if (!ServiceTelemetryStore.snapshot.value.serviceRunning) {
+                    startNavigationPipeline(ServiceTelemetryStore.snapshot.value.transportMode)
+                }
+                startSaigonDemoSimulation()
+            }
+
+            ACTION_STOP_DEMO -> {
+                stopDemoSimulation()
             }
 
             ACTION_START, null -> {
@@ -146,6 +189,7 @@ class NavigationForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        stopDemoSimulation()
         stopNavigationPipeline()
         roadDatabase.close()
         alertDatabase.close()
@@ -198,11 +242,14 @@ class NavigationForegroundService : Service() {
         }
 
         locationTracker.start(onMotionUpdate = ::handleMotionUpdate)
+        val initialCenter = ServiceTelemetryStore.snapshot.value.currentPosition
+        val alerts = alertDatabase.queryAlertsNear(initialCenter, 5_000.0)
         ServiceTelemetryStore.update {
             it.copy(
                 serviceRunning = true,
                 transportMode = mode,
-                alertCountInDb = alertDatabase.count()
+                alertCountInDb = alertDatabase.count(),
+                visibleAlerts = alerts
             )
         }
         ServiceTelemetryStore.appendLog("Foreground Service đã khởi động (${mode.name})")
@@ -222,21 +269,49 @@ class NavigationForegroundService : Service() {
         }
 
         orchestrator.reset()
-        ServiceTelemetryStore.update { it.copy(serviceRunning = false) }
+        ServiceTelemetryStore.update { it.copy(serviceRunning = false, isNavigating = false) }
     }
 
     private fun handleMotionUpdate(motion: VehicleMotionState) {
+        if (demoSimulationJob?.isActive == true) {
+            // While Demo Preview is active, ignore stationary indoor GPS fixes.
+            return
+        }
         lastKnownPosition = motion.position
-        val googleMapsNav = ActiveNavigationStore.currentInstruction.value
+        dispatchMotionThroughOrchestrator(motion, isRealGps = true, overrideInstruction = null)
+    }
+
+    private fun dispatchMotionThroughOrchestrator(
+        motion: VehicleMotionState,
+        isRealGps: Boolean,
+        overrideInstruction: NavigationInstruction?
+    ) {
+        val externalMapsNav = ActiveNavigationStore.currentInstruction.value
+        val resolvedInstruction = overrideInstruction
+            ?: externalMapsNav
+            ?: if (ServiceTelemetryStore.snapshot.value.isNavigating && activeSteps.isNotEmpty()) {
+                osrmRouteClient.resolveCurrentInstruction(motion.position, activeSteps)
+            } else {
+                null
+            }
+
+        val nearbyAlerts = alertDatabase.queryAlertsNear(motion.position, 2_500.0)
 
         orchestrator.onMotionUpdate(
             motion = motion,
-            googleMapsInstruction = googleMapsNav,
+            googleMapsInstruction = resolvedInstruction,
             backgroundScope = serviceScope,
             onEmitJson = { json, payload, bytes ->
                 latestWinsSender?.submit(json)
                 ServiceTelemetryStore.update {
-                    it.copy(latestPayload = payload, lastPayloadBytes = bytes)
+                    it.copy(
+                        currentPosition = motion.position,
+                        headingDegrees = motion.headingDegrees,
+                        hasRealGpsFix = if (isRealGps) true else it.hasRealGpsFix,
+                        latestPayload = payload,
+                        lastPayloadBytes = bytes,
+                        visibleAlerts = nearbyAlerts
+                    )
                 }
             },
             onLogEvent = { msg -> ServiceTelemetryStore.appendLog(msg) }
@@ -245,7 +320,6 @@ class NavigationForegroundService : Service() {
 
     private fun sendHandshakePing() {
         val now = System.currentTimeMillis()
-        lastPingTimestampMs = now
         val pingJson = ProtocolSerializer.encodePing(now)
         latestWinsSender?.submit(pingJson)
         ServiceTelemetryStore.appendLog(
@@ -253,28 +327,168 @@ class NavigationForegroundService : Service() {
         )
     }
 
-    private fun requestRouteToDestination(destination: GeoPoint) {
-        ServiceTelemetryStore.update { it.copy(activeDestination = destination) }
-        val origin = lastKnownPosition
-        if (origin == null) {
-            ServiceTelemetryStore.appendLog(
-                "Đã lưu điểm đến (${destination.latitude}, ${destination.longitude}); chờ tín hiệu GPS để gọi OSRM."
-            )
-            return
+    private fun requestRouteToDestination(
+        destination: GeoPoint,
+        destinationName: String,
+        autoStartNavigation: Boolean
+    ) {
+        val displayTitle = destinationName.ifBlank {
+            "%.4f, %.4f".format(destination.latitude, destination.longitude)
         }
+        ServiceTelemetryStore.update {
+            it.copy(
+                activeDestination = destination,
+                activeDestinationName = displayTitle
+            )
+        }
+        val origin = lastKnownPosition ?: ServiceTelemetryStore.snapshot.value.currentPosition
 
         serviceScope.launch(Dispatchers.IO) {
-            ServiceTelemetryStore.appendLog("Đang gọi OSRM tính tuyến xanh...")
-            val result = osrmRouteClient.fetchRoute(origin, destination)
-            result.onSuccess { points ->
-                orchestrator.setActiveRoute(destination, points)
+            ServiceTelemetryStore.appendLog("Đang tính tuyến OSRM tới $displayTitle...")
+            val result = osrmRouteClient.fetchRouteDetails(origin, destination)
+            result.onSuccess { details ->
+                activeSteps = details.steps
+                orchestrator.setActiveRoute(destination, details.points)
                 ServiceTelemetryStore.update {
-                    it.copy(activeDestination = destination, activeRoutePointCount = points.size)
+                    it.copy(
+                        isNavigating = autoStartNavigation || it.isNavigating,
+                        activeDestination = destination,
+                        activeDestinationName = displayTitle,
+                        activeRoutePoints = details.points,
+                        activeRouteSteps = details.steps,
+                        routeTotalDistanceMeters = details.totalDistanceMeters,
+                        routeTotalDurationSeconds = details.totalDurationSeconds
+                    )
                 }
-                ServiceTelemetryStore.appendLog("OSRM sẵn sàng: ${points.size} tọa độ tuyến xanh")
+                ServiceTelemetryStore.appendLog(
+                    "OSRM sẵn sàng: ${details.totalDistanceMeters}m, ${details.totalDurationSeconds / 60} phút (${details.points.size} điểm)"
+                )
             }.onFailure { err ->
                 ServiceTelemetryStore.appendLog("OSRM lỗi: ${err.message}")
             }
+        }
+    }
+
+    /**
+     * Smooth indoor Demo Ride along Vo Van Kiet -> Le Loi -> Nguyen Hue (District 1, HCMC)
+     * passing bundled speed camera & no-left-turn signs so user can preview the live Google Maps-style UI immediately.
+     */
+    private fun startSaigonDemoSimulation() {
+        stopDemoSimulation()
+        val demoWaypoints = listOf(
+            GeoPoint(10.7668, 106.6922), // Vo Van Kiet heading East toward speed_cam at 106.6952
+            GeoPoint(10.7668, 106.6934),
+            GeoPoint(10.7668, 106.6946),
+            GeoPoint(10.7668, 106.6958),
+            GeoPoint(10.7676, 106.6970),
+            GeoPoint(10.7694, 106.6980),
+            GeoPoint(10.7712, 106.6986), // Ben Thanh area
+            GeoPoint(10.7725, 106.6996), // Turning onto Le Loi toward no_left at 106.7009, 10.7736
+            GeoPoint(10.7736, 106.7010),
+            GeoPoint(10.7746, 106.7024), // Nguyen Hue Walking Street
+            GeoPoint(10.7758, 106.7034)
+        )
+
+        // Subdivide waypoints into smooth ~25m steps for fluid map motion
+        val smoothPath = ArrayList<GeoPoint>()
+        for (i in 0 until demoWaypoints.size - 1) {
+            val a = demoWaypoints[i]
+            val b = demoWaypoints[i + 1]
+            val subSteps = 6
+            for (s in 0 until subSteps) {
+                val t = s.toDouble() / subSteps
+                smoothPath.add(
+                    GeoPoint(
+                        a.latitude + (b.latitude - a.latitude) * t,
+                        a.longitude + (b.longitude - a.longitude) * t
+                    )
+                )
+            }
+        }
+        smoothPath.add(demoWaypoints.last())
+
+        val demoDestination = demoWaypoints.last()
+        orchestrator.setActiveRoute(demoDestination, smoothPath)
+        ServiceTelemetryStore.update {
+            it.copy(
+                isDemoMode = true,
+                isNavigating = true,
+                activeDestination = demoDestination,
+                activeDestinationName = "Phố đi bộ Nguyễn Huệ (Demo)",
+                activeRoutePoints = smoothPath,
+                routeTotalDistanceMeters = 1850,
+                routeTotalDurationSeconds = 360
+            )
+        }
+        ServiceTelemetryStore.appendLog("Bắt đầu Demo Quận 1: Võ Văn Kiệt → Lê Lợi → Nguyễn Huệ")
+
+        demoSimulationJob = serviceScope.launch {
+            var idx = 0
+            while (isActive) {
+                val current = smoothPath[idx]
+                val next = smoothPath[(idx + 1).coerceAtMost(smoothPath.lastIndex)]
+                val heading = if (idx < smoothPath.lastIndex) {
+                    GeoMath.bearingDegrees(current, next)
+                } else {
+                    45.0
+                }
+
+                // Dynamic realistic speed: faster on Vo Van Kiet (64 km/h near 60 cam), slower in city center (38 km/h)
+                val speedKmh = if (idx < 18) 64 else if (idx < 45) 42 else 28
+                val remainingRatio = (smoothPath.lastIndex - idx).toDouble() / smoothPath.lastIndex.coerceAtLeast(1)
+                val remainingMeters = (1850 * remainingRatio).roundToInt()
+
+                val demoInstruction = when {
+                    idx < 20 -> NavigationInstruction(
+                        direction = NavigationDirection.LEFT,
+                        distanceMeters = ((20 - idx) * 28).coerceAtLeast(20),
+                        roadName = "Đường Lê Lợi"
+                    )
+                    idx < 46 -> NavigationInstruction(
+                        direction = NavigationDirection.RIGHT,
+                        distanceMeters = ((46 - idx) * 24).coerceAtLeast(20),
+                        roadName = "Nguyễn Huệ"
+                    )
+                    else -> NavigationInstruction(
+                        direction = NavigationDirection.ARRIVE,
+                        distanceMeters = remainingMeters.coerceAtLeast(10),
+                        roadName = "Phố đi bộ Nguyễn Huệ"
+                    )
+                }
+
+                val motion = VehicleMotionState(
+                    timestampMs = System.currentTimeMillis(),
+                    position = current,
+                    speedKmh = speedKmh,
+                    rawSpeedKmh = speedKmh.toDouble(),
+                    headingDegrees = heading,
+                    accuracyMeters = 3.0f
+                )
+
+                ServiceTelemetryStore.update {
+                    it.copy(
+                        routeTotalDistanceMeters = remainingMeters,
+                        routeTotalDurationSeconds = (remainingMeters / 6.5).roundToInt().coerceAtLeast(30)
+                    )
+                }
+                dispatchMotionThroughOrchestrator(
+                    motion = motion,
+                    isRealGps = false,
+                    overrideInstruction = demoInstruction
+                )
+
+                idx = (idx + 1) % smoothPath.size
+                delay(900L)
+            }
+        }
+    }
+
+    private fun stopDemoSimulation() {
+        demoSimulationJob?.cancel()
+        demoSimulationJob = null
+        if (ServiceTelemetryStore.snapshot.value.isDemoMode) {
+            ServiceTelemetryStore.update { it.copy(isDemoMode = false) }
+            ServiceTelemetryStore.appendLog("Đã dừng chế độ chạy thử Demo")
         }
     }
 

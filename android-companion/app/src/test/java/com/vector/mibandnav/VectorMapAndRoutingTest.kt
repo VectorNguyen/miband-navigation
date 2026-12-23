@@ -179,4 +179,76 @@ class VectorMapAndRoutingTest {
         assertEquals(0, ways[1].maxSpeedKmh)
         assertFalse(ways[1].oneWay)
     }
+
+    @Test
+    fun vietnamPlaceSearchClient_parsesNominatimJsonResponse() {
+        val client = com.vector.mibandnav.map.VietnamPlaceSearchClient()
+        val raw = """
+            [
+              {
+                "lat": "10.7725",
+                "lon": "106.6980",
+                "name": "Chợ Bến Thành",
+                "display_name": "Chợ Bến Thành, Phường Bến Thành, Quận 1, Thành phố Hồ Chí Minh, Việt Nam"
+              }
+            ]
+        """.trimIndent()
+
+        val results = client.parseNominatimResponse(raw)
+        assertEquals(1, results.size)
+        assertEquals("Chợ Bến Thành", results[0].title)
+        assertTrue(results[0].subtitle.contains("Quận 1"))
+        assertEquals(10.7725, results[0].location.latitude, 1e-4)
+    }
+
+    @Test
+    fun osrmRouteClient_parsesTurnStepsAndResolvesUpcomingManeuver() {
+        val client = OsrmRouteClient()
+        val sampleOsrm = """
+            {
+              "code": "Ok",
+              "routes": [
+                {
+                  "distance": 1450.2,
+                  "duration": 240.5,
+                  "geometry": "_p~iF~ps|U_ulLnnqC",
+                  "legs": [
+                    {
+                      "steps": [
+                        {
+                          "name": "Võ Văn Kiệt",
+                          "distance": 500.0,
+                          "maneuver": { "type": "depart", "modifier": "straight", "location": [106.6920, 10.7668] }
+                        },
+                        {
+                          "name": "Lê Lợi",
+                          "distance": 400.0,
+                          "maneuver": { "type": "turn", "modifier": "left", "location": [106.6960, 10.7668] }
+                        },
+                        {
+                          "name": "Nguyễn Huệ",
+                          "distance": 0.0,
+                          "maneuver": { "type": "arrive", "location": [106.7010, 10.7736] }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val details = client.parseOsrmRouteDetails(sampleOsrm)
+        assertNotNull(details)
+        assertEquals(1450, details!!.totalDistanceMeters)
+        assertEquals(241, details.totalDurationSeconds)
+        assertEquals(3, details.steps.size)
+        assertEquals(NavigationDirection.LEFT, details.steps[1].direction)
+
+        val upcoming = client.resolveCurrentInstruction(GeoPoint(10.7668, 106.6945), details.steps)
+        assertNotNull(upcoming)
+        assertEquals(NavigationDirection.LEFT, upcoming!!.direction)
+        assertEquals("Lê Lợi", upcoming.roadName)
+        assertTrue(upcoming.distanceMeters in 100..220)
+    }
 }
