@@ -982,7 +982,7 @@
     'use strict'
 
     // =========================================================================
-    // 1. Sample Vietnam Traffic Alerts & Surrounding Road Grid
+    // 1. Sample Vietnam Traffic Alerts & Rich District 1 Vector Street Network
     // =========================================================================
     const VN_ALERTS = [
       { id: 'cam_vvk', type: 'speed_cam', lat: 10.7668, lon: 106.6952, bearing: 90, val: 60, desc: 'Camera phạt nguội Võ Văn Kiệt (60 km/h)' },
@@ -992,16 +992,56 @@
       { id: 'cam_hn', type: 'speed_cam', lat: 21.0642, lon: 105.8058, bearing: 0, val: 80, desc: 'Camera tốc độ Võ Chí Công (80 km/h)' }
     ]
 
+    // Rich District 1 Saigon vector street network (major boulevards + side streets + intersections)
+    // tier: 2 = major boulevard, 1 = collector/street
     const DEMO_SURROUNDING_ROADS = [
-      [[10.7668, 106.6880], [10.7668, 106.7045]], // Vo Van Kiet
-      [[10.7640, 106.6932], [10.7735, 106.6932]], // Yersin / Co Giang
-      [[10.7640, 106.6952], [10.7745, 106.6952]], // Calmette / Ky Con
-      [[10.7668, 106.6980], [10.7765, 106.6980]], // Ben Thanh / Pham Hong Thai
-      [[10.7720, 106.6960], [10.7746, 106.7038]], // Le Loi
-      [[10.7705, 106.7009], [10.7785, 106.7009]], // Pasteur
-      [[10.7715, 106.7034], [10.7785, 106.7034]], // Nguyen Hue
-      [[10.7760, 106.6960], [10.7760, 106.7060]], // Le Thanh Ton
-      [[10.7700, 106.6920], [10.7700, 106.7035]]  // Ham Nghi
+      // Major East-West & Diagonal Boulevards
+      { tier: 2, name: 'Võ Văn Kiệt', pts: [[10.7662, 106.6860], [10.7668, 106.6922], [10.7668, 106.6968], [10.7675, 106.7015], [10.7690, 106.7055]] },
+      { tier: 2, name: 'Trần Hưng Đạo', pts: [[10.7652, 106.6870], [10.7678, 106.6925], [10.7705, 106.6975], [10.7712, 106.6986]] },
+      { tier: 2, name: 'Hàm Nghi', pts: [[10.7712, 106.6986], [10.7708, 106.7010], [10.7705, 106.7042], [10.7702, 106.7068]] },
+      { tier: 2, name: 'Lê Lợi', pts: [[10.7712, 106.6986], [10.7726, 106.6998], [10.7736, 106.7009], [10.7752, 106.7026], [10.7764, 106.7038]] },
+      { tier: 2, name: 'Nguyễn Huệ', pts: [[10.7704, 106.7058], [10.7730, 106.7040], [10.7746, 106.7024], [10.7768, 106.7006]] },
+      { tier: 2, name: 'Lê Lai', pts: [[10.7695, 106.6905], [10.7705, 106.6942], [10.7716, 106.6978]] },
+      { tier: 2, name: 'Nguyễn Trãi', pts: [[10.7682, 106.6895], [10.7710, 106.6932], [10.7732, 106.6962]] },
+      { tier: 2, name: 'Lê Thánh Tôn', pts: [[10.7722, 106.6945], [10.7745, 106.6985], [10.7768, 106.7022], [10.7782, 106.7052]] },
+      { tier: 2, name: 'Tôn Đức Thắng', pts: [[10.7690, 106.7055], [10.7728, 106.7066], [10.7775, 106.7064]] },
+      // Major North-South Streets
+      { tier: 2, name: 'Nguyễn Thái Học', pts: [[10.7630, 106.6932], [10.7668, 106.6940], [10.7702, 106.6948], [10.7730, 106.6954]] },
+      { tier: 2, name: 'Calmette', pts: [[10.7635, 106.6960], [10.7668, 106.6968], [10.7696, 106.6980], [10.7712, 106.6986]] },
+      { tier: 2, name: 'Nam Kỳ Khởi Nghĩa', pts: [[10.7675, 106.7015], [10.7708, 106.7002], [10.7735, 106.6990], [10.7772, 106.6976]] },
+      { tier: 2, name: 'Pasteur', pts: [[10.7685, 106.7032], [10.7715, 106.7020], [10.7736, 106.7009], [10.7766, 106.6996], [10.7795, 106.6982]] },
+      { tier: 2, name: 'Đồng Khởi', pts: [[10.7716, 106.7064], [10.7748, 106.7045], [10.7774, 106.7028], [10.7798, 106.7012]] },
+      // Secondary Grid & Side Streets (gives realistic city block density)
+      { tier: 1, name: 'Cô Giang', pts: [[10.7646, 106.6902], [10.7662, 106.6935], [10.7678, 106.6965]] },
+      { tier: 1, name: 'Cô Bắc', pts: [[10.7638, 106.6915], [10.7654, 106.6948], [10.7670, 106.6978]] },
+      { tier: 1, name: 'Đề Thám', pts: [[10.7635, 106.6915], [10.7672, 106.6926], [10.7704, 106.6934]] },
+      { tier: 1, name: 'Bùi Viện', pts: [[10.7668, 106.6904], [10.7682, 106.6932], [10.7694, 106.6956]] },
+      { tier: 1, name: 'Phạm Ngũ Lão', pts: [[10.7678, 106.6902], [10.7694, 106.6935], [10.7706, 106.6966]] },
+      { tier: 1, name: 'Yersin', pts: [[10.7642, 106.6945], [10.7675, 106.6956], [10.7705, 106.6964]] },
+      { tier: 1, name: 'Ký Con', pts: [[10.7652, 106.6965], [10.7685, 106.6982], [10.7705, 106.6994]] },
+      { tier: 1, name: 'Lê Thị Hồng Gấm', pts: [[10.7678, 106.6955], [10.7694, 106.6988], [10.7702, 106.7012]] },
+      { tier: 1, name: 'Nguyễn Công Trứ', pts: [[10.7672, 106.6975], [10.7690, 106.7010], [10.7698, 106.7042]] },
+      { tier: 1, name: 'Huỳnh Thúc Kháng', pts: [[10.7718, 106.6996], [10.7726, 106.7024], [10.7734, 106.7052]] },
+      { tier: 1, name: 'Tôn Thất Thiệp', pts: [[10.7728, 106.7002], [10.7738, 106.7030], [10.7746, 106.7054]] },
+      { tier: 1, name: 'Phan Bội Châu', pts: [[10.7715, 106.6978], [10.7736, 106.6972], [10.7755, 106.6966]] },
+      { tier: 1, name: 'Phan Chu Trinh', pts: [[10.7718, 106.6986], [10.7738, 106.6982], [10.7756, 106.6976]] },
+      { tier: 1, name: 'Lý Tự Trọng', pts: [[10.7712, 106.6950], [10.7736, 106.6988], [10.7760, 106.7028], [10.7776, 106.7055]] },
+      { tier: 1, name: 'Nguyễn Trung Trực', pts: [[10.7722, 106.6994], [10.7752, 106.6982], [10.7775, 106.6972]] },
+      { tier: 1, name: 'Mạc Thị Bưởi', pts: [[10.7734, 106.7038], [10.7742, 106.7064]] }
+    ]
+
+    // Subtle dark water (Ben Nghe Canal & Saigon River) + Parks for unmistakable Google Maps look on Watch
+    const DEMO_WATER_POLYGONS = [
+      // Ben Nghe Canal running just South of Vo Van Kiet
+      [[10.7654, 106.6860], [10.7662, 106.6922], [10.7662, 106.6975], [10.7668, 106.7030], [10.7682, 106.7068], [10.7668, 106.7075], [10.7652, 106.7030], [10.7647, 106.6975], [10.7648, 106.6922], [10.7642, 106.6860]],
+      // Saigon River East side
+      [[10.7675, 106.7065], [10.7785, 106.7068], [10.7785, 106.7115], [10.7675, 106.7110]]
+    ]
+    const DEMO_PARK_POLYGONS = [
+      // 23/9 Park near Ben Thanh
+      [[10.7686, 106.6915], [10.7706, 106.6974], [10.7715, 106.6971], [10.7695, 106.6912]],
+      // Lam Son / Opera Park
+      [[10.7758, 106.7026], [10.7768, 106.7034], [10.7762, 106.7042], [10.7752, 106.7034]]
     ]
 
     const DIRECTION_GLYPHS = {
@@ -1048,7 +1088,7 @@
     function lookaheadForSpeed(spd) {
       if (spd < 30) return 150
       if (spd <= 60) return 250
-      return 400
+      return 360
     }
 
     function projectGeoPoint(lat, lon, originLat, originLon, headingDeg, pxPerMeter) {
@@ -1096,7 +1136,7 @@
         }
         chain.push(clipped[1])
       }
-      return chain.slice(0, 28)
+      return chain.slice(0, 26)
     }
 
     function evaluateForwardAlert(lat, lon, headingDeg, spd, lim) {
@@ -1120,7 +1160,7 @@
     }
 
     // =========================================================================
-    // 3. Watch 1-Pass Vector Canvas Renderer (192x284)
+    // 3. Watch 1-Pass Google Maps Dark Mode Vector Canvas Renderer (192x284)
     // =========================================================================
     const bandCanvas = document.getElementById('bandCanvas')
     const bandCtx = bandCanvas.getContext('2d')
@@ -1137,28 +1177,110 @@
       ctx.stroke()
     }
 
-    function renderBandCanvas(payload) {
-      bandCtx.fillStyle = '#000000'
+    function drawProjectedPolygon(ctx, geoPoly, originLat, originLon, headingDeg, pxPerMeter, fillStyle) {
+      if (!geoPoly || geoPoly.length < 3) return
+      ctx.beginPath()
+      geoPoly.forEach(([lat, lon], idx) => {
+        const [x, y] = projectGeoPoint(lat, lon, originLat, originLon, headingDeg, pxPerMeter)
+        if (idx === 0) ctx.moveTo(x, y)
+        else ctx.lineTo(x, y)
+      })
+      ctx.closePath()
+      ctx.fillStyle = fillStyle
+      ctx.fill()
+    }
+
+    function renderBandCanvas(payload, visualMeta) {
+      // 1. Pure black AMOLED background
+      bandCtx.fillStyle = '#040811'
       bandCtx.fillRect(0, 0, CANVAS_W, CANVAS_H)
 
-      // Subtle orientation ring
-      bandCtx.beginPath()
-      bandCtx.strokeStyle = '#1E293B'
-      bandCtx.lineWidth = 1
-      bandCtx.arc(VEHICLE_X, VEHICLE_Y, 56, 0, Math.PI * 2)
-      bandCtx.stroke()
+      const meta = visualMeta || {
+        originLat: state.pos[0],
+        originLon: state.pos[1],
+        headingDeg: state.heading,
+        pxPerMeter: VEHICLE_Y / lookaheadForSpeed(state.spd || 25),
+        majorRoads: [],
+        minorRoads: []
+      }
 
-      if (payload && payload.map) {
-        for (const road of payload.map.roads) {
-          drawBandPolyline(bandCtx, road, '#64748B', 3)
+      // 2. Subtle dark water (river/canal) & green parks for instant Google Maps Dark Mode legibility
+      if (haversineMeters(meta.originLat, meta.originLon, 10.771, 106.698) < 2500) {
+        for (const water of DEMO_WATER_POLYGONS) {
+          drawProjectedPolygon(bandCtx, water, meta.originLat, meta.originLon, meta.headingDeg, meta.pxPerMeter, '#0B2540')
         }
-        if (payload.map.route && payload.map.route.length >= 2) {
-          drawBandPolyline(bandCtx, payload.map.route, '#1D4ED8', 7)
-          drawBandPolyline(bandCtx, payload.map.route, '#4285F4', 5)
+        for (const park of DEMO_PARK_POLYGONS) {
+          drawProjectedPolygon(bandCtx, park, meta.originLat, meta.originLon, meta.headingDeg, meta.pxPerMeter, '#0B291E')
         }
       }
 
-      // Vehicle Chevron fixed at (96, 200)
+      // 3. Surrounding city street grid (minor side streets + major boulevards with dark casing)
+      if (meta.minorRoads && meta.minorRoads.length) {
+        for (const road of meta.minorRoads) {
+          drawBandPolyline(bandCtx, road, '#334155', 2.2)
+        }
+      }
+      if (meta.majorRoads && meta.majorRoads.length) {
+        for (const road of meta.majorRoads) {
+          drawBandPolyline(bandCtx, road, '#1E293B', 6.5)
+          drawBandPolyline(bandCtx, road, '#64748B', 4.2)
+        }
+      } else if (payload && payload.map && Array.isArray(payload.map.roads)) {
+        for (const road of payload.map.roads) {
+          drawBandPolyline(bandCtx, road, '#64748B', 3.5)
+        }
+      }
+
+      // 4. Active Google Blue Route (outer casing + bright core + directional ticks)
+      if (payload && payload.map && payload.map.route && payload.map.route.length >= 2) {
+        drawBandPolyline(bandCtx, payload.map.route, '#1D4ED8', 8.5)
+        drawBandPolyline(bandCtx, payload.map.route, '#4285F4', 5.2)
+      }
+
+      // 5. Projected Vietnam Traffic Camera & Sign Pins moving live on the Watch map
+      for (const rec of VN_ALERTS) {
+        const dist = haversineMeters(meta.originLat, meta.originLon, rec.lat, rec.lon)
+        if (dist > 480) continue
+        const [px, py] = projectGeoPoint(rec.lat, rec.lon, meta.originLat, meta.originLon, meta.headingDeg, meta.pxPerMeter)
+        if (px < 8 || px > CANVAS_W - 8 || py < 40 || py > CANVAS_H - 8) continue
+        const isCam = rec.type === 'speed_cam' || rec.type === 'red_light_cam'
+        bandCtx.beginPath()
+        bandCtx.fillStyle = '#FFFFFF'
+        bandCtx.arc(px, py, 8.5, 0, Math.PI * 2)
+        bandCtx.fill()
+        bandCtx.beginPath()
+        bandCtx.fillStyle = isCam ? '#DC2626' : '#F59E0B'
+        bandCtx.arc(px, py, 6.8, 0, Math.PI * 2)
+        bandCtx.fill()
+        bandCtx.fillStyle = '#FFFFFF'
+        bandCtx.font = 'bold 9px Inter, sans-serif'
+        bandCtx.textAlign = 'center'
+        bandCtx.fillText(isCam ? 'C' : '!', px, py + 3.2)
+        bandCtx.textAlign = 'left'
+      }
+
+      // 6. Projected Destination Red Pin on Watch map when within range
+      if (state.destCoords) {
+        const [dx, dy] = projectGeoPoint(state.destCoords[0], state.destCoords[1], meta.originLat, meta.originLon, meta.headingDeg, meta.pxPerMeter)
+        if (dx >= 6 && dx <= CANVAS_W - 6 && dy >= 38 && dy <= CANVAS_H - 6) {
+          bandCtx.beginPath()
+          bandCtx.fillStyle = '#EA4335'
+          bandCtx.arc(dx, dy - 6, 6, 0, Math.PI * 2)
+          bandCtx.fill()
+          bandCtx.beginPath()
+          bandCtx.fillStyle = '#FFFFFF'
+          bandCtx.arc(dx, dy - 6, 2.3, 0, Math.PI * 2)
+          bandCtx.fill()
+        }
+      }
+
+      // 7. Subtle range halo + Vehicle Heading-Up Chevron fixed at (96, 200)
+      bandCtx.beginPath()
+      bandCtx.strokeStyle = 'rgba(56, 189, 248, 0.28)'
+      bandCtx.lineWidth = 1.2
+      bandCtx.arc(VEHICLE_X, VEHICLE_Y, 26, 0, Math.PI * 2)
+      bandCtx.stroke()
+
       bandCtx.beginPath()
       bandCtx.fillStyle = '#FFFFFF'
       bandCtx.strokeStyle = '#38BDF8'
@@ -1171,17 +1293,17 @@
       bandCtx.fill()
       bandCtx.stroke()
 
-      // Safe Top Alert Overlay (never covers chevron at y=200)
+      // 8. Safe Top Alert Overlay (compact pill near y=6..34, never obscures vehicle chevron)
       if (payload && payload.alert) {
         const isCritical = payload.alert.type === 'speed_cam' || payload.alert.type === 'red_light_cam' || payload.alert.type === 'overspeed'
         bandCtx.fillStyle = isCritical ? '#DC2626' : '#D97706'
-        bandCtx.fillRect(8, 6, CANVAS_W - 16, 32)
+        bandCtx.fillRect(8, 6, CANVAS_W - 16, 28)
         bandCtx.fillStyle = '#FFFFFF'
-        bandCtx.font = 'bold 12px Inter, sans-serif'
+        bandCtx.font = 'bold 11.5px Inter, sans-serif'
         const base = ALERT_LABELS[payload.alert.type] || payload.alert.type
         const valStr = payload.alert.val > 0 ? ` ${payload.alert.val}` : ''
         const distStr = payload.alert.dist > 0 ? ` • ${payload.alert.dist}m` : ''
-        bandCtx.fillText(`${base}${valStr}${distStr}`.slice(0, 23), 14, 26)
+        bandCtx.fillText(`${base}${valStr}${distStr}`.slice(0, 23), 14, 24)
       }
     }
 
@@ -1327,12 +1449,35 @@
 
     function buildLocalFallbackGrid(centerLat, centerLon) {
       const roads = []
-      for (let i = -3; i <= 3; i++) {
-        const d = i * 0.0012
-        roads.push([[centerLat + d, centerLon - 0.004], [centerLat + d, centerLon + 0.004]])
-        roads.push([[centerLat - 0.004, centerLon + d], [centerLat + 0.004, centerLon + d]])
+      for (let i = -4; i <= 4; i++) {
+        const d = i * 0.00085
+        const tier = i % 2 === 0 ? 2 : 1
+        roads.push({ tier, pts: [[centerLat + d, centerLon - 0.0045], [centerLat + d, centerLon + 0.0045]] })
+        roads.push({ tier, pts: [[centerLat - 0.0045, centerLon + d], [centerLat + 0.0045, centerLon + d]] })
       }
+      // Diagonal boulevard for realistic urban intersection geometry
+      roads.push({ tier: 2, pts: [[centerLat - 0.0035, centerLon - 0.0035], [centerLat + 0.0035, centerLon + 0.0035]] })
       return roads
+    }
+
+    function projectSurroundingRoads(originLat, originLon, headingDeg, pxPerMeter) {
+      const majorRoads = []
+      const minorRoads = []
+      const wireRoads = []
+      for (const roadObj of state.surroundingRoads) {
+        const pts = Array.isArray(roadObj) ? roadObj : roadObj.pts
+        const tier = Array.isArray(roadObj) ? 1 : (roadObj.tier || 1)
+        const projected = projectPolyline(pts, originLat, originLon, headingDeg, pxPerMeter)
+        if (projected.length >= 2) {
+          if (tier >= 2) majorRoads.push(projected)
+          else minorRoads.push(projected)
+        }
+      }
+      // Prioritize major roads first into BLE wire payload, trimming if needed to stay strictly < 1,450 bytes
+      for (const r of [...majorRoads, ...minorRoads]) {
+        if (wireRoads.length < 18) wireRoads.push(r)
+      }
+      return { majorRoads, minorRoads, wireRoads }
     }
 
     async function refreshSurroundingRoads(centerLat, centerLon) {
@@ -1342,7 +1487,7 @@
       }
       state.surroundingRoads = buildLocalFallbackGrid(centerLat, centerLon)
       try {
-        const q = `[out:json][timeout:6];way["highway"~"^(primary|secondary|tertiary|residential)$"](${centerLat - 0.006},${centerLon - 0.006},${centerLat + 0.006},${centerLon + 0.006});out geom 40;`
+        const q = `[out:json][timeout:6];way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential)$"](${centerLat - 0.006},${centerLon - 0.006},${centerLat + 0.006},${centerLon + 0.006});out body geom 45;`
         const res = await fetch('https://overpass-api.de/api/interpreter', {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -1351,13 +1496,56 @@
         const json = await res.json()
         const ways = (json.elements || [])
           .filter((el) => el.type === 'way' && Array.isArray(el.geometry) && el.geometry.length >= 2)
-          .map((el) => el.geometry.map((g) => [g.lat, g.lon]))
+          .map((el) => {
+            const hw = el.tags && el.tags.highway ? el.tags.highway : 'residential'
+            const tier = /^(motorway|trunk|primary|secondary)$/.test(hw) ? 2 : 1
+            return { tier, pts: el.geometry.map((g) => [g.lat, g.lon]) }
+          })
         if (ways.length >= 3) {
           state.surroundingRoads = ways
+          if (!state.isNavigating) renderWatchPreview()
         }
       } catch (_err) {
         // Keep clean local fallback grid
       }
+    }
+
+    function renderWatchPreview() {
+      const lookahead = 250
+      const pxPerMeter = VEHICLE_Y / lookahead
+      const { majorRoads, minorRoads, wireRoads } = projectSurroundingRoads(
+        state.pos[0], state.pos[1], state.heading, pxPerMeter
+      )
+      const projRoute = state.routeCoords.length >= 2
+        ? projectPolyline(state.routeCoords.slice(0, 40), state.pos[0], state.pos[1], state.heading, pxPerMeter)
+        : []
+      const previewPayload = {
+        ts: Date.now(),
+        spd: 0,
+        lim: 60,
+        nav: state.destName ? { dir: 'straight', dist: state.routeDistMeters || 0, road: state.destName.slice(0, 24) } : null,
+        alert: null,
+        map: { route: projRoute, roads: wireRoads }
+      }
+      const visualMeta = {
+        originLat: state.pos[0],
+        originLon: state.pos[1],
+        headingDeg: state.heading,
+        pxPerMeter,
+        majorRoads,
+        minorRoads
+      }
+      state.lastPayload = previewPayload
+      state.lastVisualMeta = visualMeta
+      if (!state.bandSleeping) {
+        renderBandCanvas(previewPayload, visualMeta)
+      }
+      const rawJson = JSON.stringify(previewPayload)
+      document.getElementById('metricBytes').textContent = `${new TextEncoder().encode(rawJson).length} / 1536 B`
+      document.getElementById('metricZoom').textContent = `${lookahead} m`
+      document.getElementById('metricHeading').textContent = `${Math.round(state.heading)}°`
+      document.getElementById('metricAlert').textContent = 'An toàn'
+      document.getElementById('jsonPreview').textContent = JSON.stringify(previewPayload, null, 2)
     }
 
     async function selectDestination(destLatLon, name) {
@@ -1390,10 +1578,15 @@
             road: s.name || 'Đường phía trước',
             loc: [s.maneuver.location[1], s.maneuver.location[0]]
           }))
+          if (state.routeCoords.length >= 2) {
+            state.heading = bearingDegrees(state.routeCoords[0][0], state.routeCoords[0][1], state.routeCoords[1][0], state.routeCoords[1][1])
+            vehicleMarker.setIcon(createVehicleIcon(state.heading))
+          }
           drawPhoneRoute(state.routeCoords)
           map.fitBounds(L.latLngBounds(state.routeCoords), { padding: [70, 120] })
           document.getElementById('previewRouteMeta').textContent =
             `${formatDur(state.routeDurSeconds)} (${formatDist(state.routeDistMeters)}) • Sẵn sàng dẫn đường`
+          renderWatchPreview()
         } else {
           throw new Error('Không tìm thấy tuyến đường')
         }
@@ -1402,10 +1595,12 @@
         state.routeDistMeters = Math.round(haversineMeters(state.pos[0], state.pos[1], destLatLon[0], destLatLon[1]))
         state.routeDurSeconds = Math.max(60, Math.round(state.routeDistMeters / 7))
         state.routeSteps = [{ dir: 'arrive', road: name, loc: destLatLon }]
+        state.heading = bearingDegrees(state.pos[0], state.pos[1], destLatLon[0], destLatLon[1])
         drawPhoneRoute(state.routeCoords)
         map.fitBounds(L.latLngBounds(state.routeCoords), { padding: [70, 120] })
         document.getElementById('previewRouteMeta').textContent =
           `${formatDur(state.routeDurSeconds)} (${formatDist(state.routeDistMeters)}) • Tuyến dự phòng`
+        renderWatchPreview()
       }
     }
 
@@ -1501,9 +1696,7 @@
         const pxPerMeter = VEHICLE_Y / lookahead
 
         const projRoute = projectPolyline(smooth.slice(Math.max(0, state.simIndex - 2), state.simIndex + 30), cur[0], cur[1], state.heading, pxPerMeter)
-        const projRoads = state.surroundingRoads
-          .map((r) => projectPolyline(r, cur[0], cur[1], state.heading, pxPerMeter))
-          .filter((r) => r.length >= 2)
+        const { majorRoads, minorRoads, wireRoads } = projectSurroundingRoads(cur[0], cur[1], state.heading, pxPerMeter)
 
         const payload = {
           ts: Date.now(),
@@ -1511,10 +1704,18 @@
           lim: state.lim,
           nav,
           alert,
-          map: { route: projRoute, roads: projRoads }
+          map: { route: projRoute, roads: wireRoads }
+        }
+        const visualMeta = {
+          originLat: cur[0],
+          originLon: cur[1],
+          headingDeg: state.heading,
+          pxPerMeter,
+          majorRoads,
+          minorRoads
         }
 
-        applyLiveFrame(payload, remainMeters, remainSec, lookahead)
+        applyLiveFrame(payload, visualMeta, remainMeters, remainSec, lookahead)
         state.simIndex = (state.simIndex + 1) % smooth.length
       }
 
@@ -1529,8 +1730,9 @@
       }
     }
 
-    function applyLiveFrame(payload, remainMeters, remainSec, lookahead) {
+    function applyLiveFrame(payload, visualMeta, remainMeters, remainSec, lookahead) {
       state.lastPayload = payload
+      state.lastVisualMeta = visualMeta
       const rawJson = JSON.stringify(payload)
       const byteSize = new TextEncoder().encode(rawJson).length
 
@@ -1605,7 +1807,7 @@
       }
 
       if (!state.bandSleeping) {
-        renderBandCanvas(payload)
+        renderBandCanvas(payload, visualMeta)
       }
 
       document.getElementById('metricBytes').textContent = `${byteSize} / 1536 B`
@@ -1645,7 +1847,7 @@
       document.getElementById('bandSleepOverlay').classList.remove('sleeping')
       document.getElementById('sleepCountdownBadge').textContent = 'Sáng: 30s'
       document.getElementById('sleepCountdownBadge').style.color = '#38bdf8'
-      if (state.lastPayload) renderBandCanvas(state.lastPayload)
+      if (state.lastPayload) renderBandCanvas(state.lastPayload, state.lastVisualMeta)
       if (reason) {
         const toast = document.getElementById('hapticToast')
         toast.textContent = `✨ ${reason} (đặt lại 30s)`
@@ -1741,37 +1943,25 @@
     })
 
     function renderInitialIdleWatchMap() {
-      const pxPerMeter = VEHICLE_Y / 250
-      const projRoads = state.surroundingRoads
-        .map((r) => projectPolyline(r, state.pos[0], state.pos[1], state.heading, pxPerMeter))
-        .filter((r) => r.length >= 2)
-      const idlePayload = {
-        ts: Date.now(),
-        spd: 0,
-        lim: 60,
-        nav: null,
-        alert: null,
-        map: { route: [], roads: projRoads }
-      }
-      state.lastPayload = idlePayload
-      renderBandCanvas(idlePayload)
-      const rawJson = JSON.stringify(idlePayload)
-      document.getElementById('metricBytes').textContent = `${new TextEncoder().encode(rawJson).length} / 1536 B`
-      document.getElementById('jsonPreview').textContent = JSON.stringify(idlePayload, null, 2)
+      renderWatchPreview()
     }
 
     function resetToIdle() {
       stopSimulation()
       state.isNavigating = false
       state.isDemo = false
+      state.spd = 0
       state.destCoords = null
+      state.destName = ''
       state.routeCoords = []
       drawPhoneRoute([])
       setDestMarker(null)
       document.getElementById('phoneAlertBanner').className = 'phone-alert-banner'
       document.getElementById('bandNavBox').style.visibility = 'hidden'
       document.getElementById('phoneSpeedNum').textContent = '0'
+      document.getElementById('phoneSpeedPill').classList.remove('overspeed')
       document.getElementById('bandSpeedVal').textContent = '0'
+      document.getElementById('bandSpeedVal').classList.remove('over')
       updateSheetMode('idle')
       renderInitialIdleWatchMap()
     }
